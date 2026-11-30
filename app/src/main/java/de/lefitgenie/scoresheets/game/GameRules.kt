@@ -120,7 +120,8 @@ object SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
 
 object FreeRules : OpenEndedRules(GameType.FREE) {   
     override val additionalOptions = listOf(        
-        GameOption("lowestWins", false, false)
+        GameOption("lowestWins", false, false),
+        GameOption("startValue", 200, false),
     ) 
 }
 

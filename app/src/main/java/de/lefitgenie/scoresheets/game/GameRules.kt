@@ -1,5 +1,6 @@
 package de.lefitgenie.scoresheets.game
 
+import de.lefitgenie.scoresheets.game.GameOption
 import kotlin.math.abs
 
 /** Art eines Eingabefelds; die Oberfläche ordnet jedem Eintrag eine Beschriftung zu. */
@@ -27,12 +28,36 @@ interface GameRules {
     /** Eingabefelder pro Zelle, der Index entspricht [Cell.field]. */
     val fields: List<FieldKind>
 
-    /** Bei Spielen wie Rommé gewinnt, wer am wenigsten Punkte hat. */
-    val lowestWins: Boolean get() = false
-
     /** Gesamtpunktzahl, ab der das Spiel gewonnen ist (falls es so etwas gibt). */
     val targetScore: Int? get() = null
+    
+    private val defaultOptions: List<GameOption>
+        get() = listOf(
+            GameOption("lowestWins", false),
+            GameOption("allowNegative", false)
+        )
 
+    val additionalOptions: List<GameOption>
+        get() = emptyList()
+
+    val options: List<GameOption>
+        get() = (defaultOptions + additionalOptions)
+            .associateBy { it.name }
+            .values
+            .toList()
+
+    private fun option(name: String): Any? =
+        options.firstOrNull { it.name == name }?.value 
+        
+    fun optionBoolean(name: String, default: Boolean = false): Boolean =
+        option(name) as? Boolean ?: default
+
+    fun optionInt(name: String, default: Int = 0): Int =
+        option(name) as? Int ?: default
+
+    fun optionString(name: String, default: String = ""): String =
+        option(name) as? String ?: default        
+    
     fun rowCount(playerCount: Int, entries: Entries): Int
 
     /** Punkte einer Zeile für einen Spieler, oder null solange die Zeile unvollständig ist. */
@@ -62,9 +87,7 @@ interface GameRules {
     }
 
     fun fieldType(row: Int): FieldType = FieldType.DEFAULT
-
-    fun allowNegative(field: Int): Boolean = false
-
+    
     fun isValid(row: Int, value: Int?): Boolean = true
 	
 	fun maxValue(row: Int, field: Int): Int? = null
@@ -82,9 +105,10 @@ abstract class OpenEndedRules(override val type: GameType) : GameRules {
         entries[row, 0, player]
 }
 
-object RummyRules : OpenEndedRules(GameType.RUMMY) {
-    override val lowestWins: Boolean = true
-    override fun allowNegative(field: Int): Boolean = true
+object RummyRules : OpenEndedRules(GameType.RUMMY) {    
+    override val additionalOptions = listOf(        
+        GameOption("lowestWins", true)
+    )
 }
 
 object SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
@@ -94,8 +118,11 @@ object SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
     override fun maxValue(row: Int, field: Int): Int = 3
 }
 
-object FreeRules : OpenEndedRules(GameType.FREE) {
-    override fun allowNegative(field: Int): Boolean = true
+object FreeRules : OpenEndedRules(GameType.FREE) {   
+    override val additionalOptions = listOf(        
+        GameOption("lowestWins", false, false),
+        GameOption("startValue", 200, false),
+    ) 
 }
 
 /**

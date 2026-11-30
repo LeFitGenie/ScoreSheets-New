@@ -55,7 +55,7 @@ import de.lefitgenie.scoresheets.data.PLAYER_SEPARATOR
 import de.lefitgenie.scoresheets.game.GameType
 import de.lefitgenie.scoresheets.game.OptionType
 import de.lefitgenie.scoresheets.game.rulesFor
-import de.lefitgenie.scoresheets.game.getOptionResId
+import de.lefitgenie.scoresheets.game.dynamicOptionString
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -237,7 +237,7 @@ fun NewGameScreen(
                                 val resId = getOptionResId(option.name)
                                 
                                 Text(
-                                    text = if (resId != null) stringResource(id = resId) else option.name,
+                                    text = dynamicOptionString(option.name),
                                     modifier = Modifier.weight(1f),
                                 )
 

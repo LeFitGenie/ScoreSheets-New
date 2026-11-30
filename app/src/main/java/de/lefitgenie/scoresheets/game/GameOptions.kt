@@ -1,7 +1,9 @@
 package de.lefitgenie.scoresheets.game
 
-import androidx.annotation.StringRes
-import de.lefitgenie.scoresheets.R
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 
 enum class OptionType {
     BOOL, NUMBER, STRING
@@ -23,11 +25,18 @@ data class GameOption(
         }
 }
 
-@StringRes
-fun getOptionResId(optionsname: String): Int? {
-    return when (optionsname) {
-        "lowestWins" -> R.string.option_lowestWins
-        "allowNegative" -> R.string.option_allowNegative
-        else -> null
+@Composable
+fun dynamicOptionString(optionsname: String): String {
+    val context = LocalContext.current
+    val resourceName = "option_$optionsname"
+
+    val resId = remember(resourceName) {
+        context.resources.getIdentifier(resourceName, "string", context.packageName)
+    }
+
+    return if (resId != 0) {
+        stringResource(id = resId)
+    } else {
+        optionsname
     }
 }

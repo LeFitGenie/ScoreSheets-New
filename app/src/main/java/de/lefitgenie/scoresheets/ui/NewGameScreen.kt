@@ -55,6 +55,7 @@ import de.lefitgenie.scoresheets.data.PLAYER_SEPARATOR
 import de.lefitgenie.scoresheets.game.GameType
 import de.lefitgenie.scoresheets.game.OptionType
 import de.lefitgenie.scoresheets.game.rulesFor
+import de.lefitgenie.scoresheets.game.getOptionResId
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -236,7 +237,7 @@ fun NewGameScreen(
                                 val resId = getOptionResId(option.name)
                                 
                                 Text(
-                                    text = text = if (resId != null) stringResource(id = resId) else option.name,
+                                    text = if (resId != null) stringResource(id = resId) else option.name,
                                     modifier = Modifier.weight(1f),
                                 )
 

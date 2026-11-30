@@ -137,7 +137,10 @@ object SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
     override fun maxValue(row: Int, field: Int): Int = 3
 }
 
-object FreeRules : OpenEndedRules(GameType.FREE) {    
+object FreeRules : OpenEndedRules(GameType.FREE) {   
+    override val additionalOptions = listOf(        
+        GameOption("lowestWins", false, false)
+    ) 
 }
 
 /**

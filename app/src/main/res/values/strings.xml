@@ -28,9 +28,8 @@
     <string name="delete_game_title">Delete game?</string>
     <string name="delete_game_message">This game and all its scores will be removed.</string>
 
-    <string name="option_lowestWins">option1</string>
-    <string name="option_allowNegative">option2</string>
-
+    <string name="option_lowestWins">Lowest Score Wins</string>
+    
     <string name="game_rummy">Rummy</string>
     <string name="game_sixty_six">Sixty-Six</string>
     <string name="game_pirates">Pirates</string>

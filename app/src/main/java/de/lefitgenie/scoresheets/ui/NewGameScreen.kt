@@ -233,9 +233,7 @@ fun NewGameScreen(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                val resId = getOptionResId(option.name)
-                                
+                            ) {                                                                
                                 Text(
                                     text = dynamicOptionString(option.name),
                                     modifier = Modifier.weight(1f),

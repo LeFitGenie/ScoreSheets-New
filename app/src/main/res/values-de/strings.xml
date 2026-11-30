@@ -28,8 +28,7 @@
     <string name="delete_game_title">Spiel löschen?</string>
     <string name="delete_game_message">Das Spiel und alle Punkte werden entfernt.</string>
 
-    <string name="option_lowestWins">option1</string>
-    <string name="option_allowNegative">option2</string>
+    <string name="option_lowestWins">Niedrigste gewinnt</string>
 
     <string name="game_rummy">Rommé</string>
     <string name="game_sixty_six">Sechsundsechzig</string>

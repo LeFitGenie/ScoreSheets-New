@@ -233,8 +233,10 @@ fun NewGameScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                val resId = getOptionResId(option.name)
+                                
                                 Text(
-                                    text = getOptionString(option.name),
+                                    text = text = if (resId != null) stringResource(id = resId) else option.name,
                                     modifier = Modifier.weight(1f),
                                 )
 

@@ -1,5 +1,8 @@
 package de.lefitgenie.scoresheets.game
 
+import androidx.annotation.StringRes
+import de.lefitgenie.scoresheets.R
+
 enum class OptionType {
     BOOL, NUMBER, STRING
 }
@@ -20,11 +23,11 @@ data class GameOption(
         }
 }
 
-fun getOptionString(optionsname: String): String {
-    val resId = when (optionsname) {
+@StringRes
+fun getOptionResId(optionsname: String): Int? {
+    return when (optionsname) {
         "lowestWins" -> R.string.option_lowestWins
-        "allowNegative" -> R.string.option_allowNegative        
+        "allowNegative" -> R.string.option_allowNegative
         else -> null
     }
-    return if (resId != null) stringResource(id = resId) else optionsname
 }

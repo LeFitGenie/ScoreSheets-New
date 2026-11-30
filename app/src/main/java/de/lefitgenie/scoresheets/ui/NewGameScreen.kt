@@ -204,7 +204,7 @@ fun NewGameScreen(
             }    
             
             val invalidOptions = rules.options
-                .filter { !it.hidden && it.type == OptionType.INT }
+                .filter { !it.hidden && it.type == OptionType.NUMBER }
                 .filter { option ->
                     optionValues[option.name]
                         ?.toString()
@@ -240,12 +240,12 @@ fun NewGameScreen(
                             }
                         }
 
-                        OptionType.INT,
+                        OptionType.NUMBER,
                         OptionType.STRING -> {
                             val value = optionValues[option.name]?.toString()
                                 ?: option.value.toString()
 
-                            val invalid = option.type == OptionType.INT &&
+                            val invalid = option.type == OptionType.NUMBER &&
                                 value.toIntOrNull() == null
 
                             OutlinedTextField(
@@ -263,7 +263,7 @@ fun NewGameScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = KeyboardOptions(
-                                    keyboardType = if (option.type == OptionType.INT)
+                                    keyboardType = if (option.type == OptionType.NUMBER)
                                         KeyboardType.Number
                                     else
                                         KeyboardType.Text,

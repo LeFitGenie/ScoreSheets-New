@@ -190,7 +190,8 @@ fun NewGameScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-
+            
+            
             val rules = remember(type) { rulesFor(type) }
 
             val optionValues = remember(rules) {
@@ -213,7 +214,14 @@ fun NewGameScreen(
                 .map { it.name }
 
             val optionsValid = invalidOptions.isEmpty()
-                        
+            
+            if (rules.options.filter { !it.hidden }.size > 0) {
+                Text(
+                    text = stringResource(R.string.available_options),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }                        
+            
             // Spieloptionen
             rules.options
                 .filter { !it.hidden }
@@ -226,7 +234,7 @@ fun NewGameScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = option.name,
+                                    text = getOptionString(option.name),
                                     modifier = Modifier.weight(1f),
                                 )
 
@@ -286,3 +294,5 @@ fun NewGameScreen(
         }
     }
 }
+
+

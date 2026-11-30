@@ -23,6 +23,7 @@
     <string name="saved_names">Saved names</string>
     <string name="forget_name">Forget name</string>
     <string name="selected_players">Players (%1$d/%2$d)</string>
+    <string name="available_options">Rules Options</string>
     <string name="min_players_hint">At least %1$d players are needed.</string>
     <string name="delete_game_title">Delete game?</string>
     <string name="delete_game_message">This game and all its scores will be removed.</string>

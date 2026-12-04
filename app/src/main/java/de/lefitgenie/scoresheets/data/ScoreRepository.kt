@@ -2,8 +2,7 @@ package de.lefitgenie.scoresheets.data
 
 import de.lefitgenie.scoresheets.game.Cell
 import de.lefitgenie.scoresheets.game.Entries
-import de.lefitgenie.scoresheets.game.GameRules
-import de.lefitgenie.scoresheets.game.GameType
+import de.lefitgenie.scoresheets.game.BaseGameRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

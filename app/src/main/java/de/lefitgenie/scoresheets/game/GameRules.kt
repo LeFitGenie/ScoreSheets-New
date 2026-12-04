@@ -41,10 +41,6 @@ interface GameRules {
         get() = emptyList()
 
     val options: List<GameOption>
-        get() = (defaultOptions + additionalOptions)
-            .associateBy { it.name }
-            .values
-            .toList()
 
     private fun option(name: String): Any? =
         options.firstOrNull { it.name == name }?.value 
@@ -95,8 +91,26 @@ interface GameRules {
     fun paschCategory(row: Int): PaschCategory? = null
 }
 
+abstract class BaseGameRules : GameRules {
+
+    override var options: List<GameOption> =
+        (defaultOptions + additionalOptions)
+            .associateBy { it.name }
+            .values
+            .toList()
+        private set
+
+    fun updateOptions(values: Map<String, Any>) {
+        options = options.map { option ->
+            option.copy(
+                value = values[option.name] ?: option.value
+            )
+        }
+    }
+}
+
 /** Spiele ohne feste Rundenzahl: unten gibt es immer eine leere Zeile für die nächste Runde. */
-abstract class OpenEndedRules(override val type: GameType) : GameRules {
+abstract class OpenEndedRules(override val type: GameType) : BaseGameRules {
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE)
 
     override fun rowCount(playerCount: Int, entries: Entries): Int = entries.lastRow + 2
@@ -105,20 +119,20 @@ abstract class OpenEndedRules(override val type: GameType) : GameRules {
         entries[row, 0, player]
 }
 
-object RummyRules : OpenEndedRules(GameType.RUMMY) {    
+class RummyRules : OpenEndedRules(GameType.RUMMY) {    
     override val additionalOptions = listOf(        
         GameOption("lowestWins", true)
     )
 }
 
-object SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
+class SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
     override val targetScore: Int = 7
 
     /** Pro Spiel gibt es 1 bis 3 Punkte; 0 für die Verlierer. */
     override fun maxValue(row: Int, field: Int): Int = 3
 }
 
-object FreeRules : OpenEndedRules(GameType.FREE) {   
+class FreeRules : OpenEndedRules(GameType.FREE) {   
     override val additionalOptions = listOf(        
         GameOption("lowestWins", false, false),
         GameOption("startValue", 200, false),
@@ -128,7 +142,7 @@ object FreeRules : OpenEndedRules(GameType.FREE) {
 /**
  * Piraten (Stichspiel mit Ansage): 10 Runden, Ansage und Stiche pro Runde plus optionale Bonuspunkte.
  */
-object PiratesRules : GameRules {
+class PiratesRules : BaseGameRules() {
     override val type: GameType = GameType.PIRATES
     override val fields: List<FieldKind> = listOf(FieldKind.BID, FieldKind.TRICKS, FieldKind.BONUS)
 
@@ -159,7 +173,7 @@ object PiratesRules : GameRules {
  * Stichspiel mit Ansage (3 bis 6 Spieler): 60 geteilt durch Spielerzahl Runden.
  * Richtig angesagt gibt 20 Punkte plus 10 pro Stich, sonst 10 Minuspunkte pro Abweichung.
  */
-object TrickBiddingRules : GameRules {
+class TrickBiddingRules : BaseGameRules() {
     override val type: GameType = GameType.TRICK_BIDDING
     override val fields: List<FieldKind> = listOf(FieldKind.BID, FieldKind.TRICKS)
 
@@ -178,7 +192,7 @@ object TrickBiddingRules : GameRules {
 }
 
 /** Würfelspiel mit 13 Kategorien, Bonus ab 63 Punkten im oberen Teil und Zusatz-Päschen. */
-object PaschRules : GameRules {
+class PaschRules : BaseGameRules() {
     override val type: GameType = GameType.PASCH
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE)
 
@@ -247,13 +261,13 @@ object PaschRules : GameRules {
     }
 }
 
-fun rulesFor(type: GameType): GameRules = when (type) {
-    GameType.RUMMY -> RummyRules
-    GameType.SIXTY_SIX -> SixtySixRules
-    GameType.PIRATES -> PiratesRules
-    GameType.TRICK_BIDDING -> TrickBiddingRules
-    GameType.PASCH -> PaschRules
-    GameType.FREE -> FreeRules
+fun rulesFor(type: GameType): BaseGameRules = when (type) {
+    GameType.RUMMY -> RummyRules()
+    GameType.SIXTY_SIX -> SixtySixRules()
+    GameType.PIRATES -> PiratesRules()
+    GameType.TRICK_BIDDING -> TrickBiddingRules()
+    GameType.PASCH -> PaschRules()
+    GameType.FREE -> FreeRules()
 }
 
 /** Indizes der Spieler mit der besten Punktzahl. Leer, solange noch nichts eingetragen wurde. */

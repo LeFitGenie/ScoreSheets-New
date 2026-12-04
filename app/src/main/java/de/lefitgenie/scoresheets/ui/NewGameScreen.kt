@@ -87,10 +87,10 @@ class NewGameViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { repository.forgetPlayer(name) }
     }
 
-    fun start(type: GameType, onStarted: (Long) -> Unit) {
+    fun start(rules: GameRules, onStarted: (Long) -> Unit) {
         val players = selected.toList()
         viewModelScope.launch {
-            onStarted(repository.createSession(type, players))
+            onStarted(repository.createSession(rules, players))
         }
     }
 }
@@ -267,7 +267,7 @@ fun NewGameScreen(
                                 isError = invalid,
                                 supportingText = {
                                     if (invalid) {
-                                        Text("Bitte eine gültige Ganzzahl eingeben")
+                                        Text(text = stringResource(R.string.invalid))
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
@@ -285,8 +285,12 @@ fun NewGameScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
             
-            Button(
-                onClick = { viewModel.start(type, onStarted) },
+            Button(                                
+                onClick = { 
+                    val rules = rulesFor(type)
+                    rules.updateOptions(optionValues.toMap())
+                    viewModel.start(rules, onStarted) 
+                    },
                 enabled = selected.size >= type.minPlayers && optionsValid,
                 modifier = Modifier.fillMaxWidth(),
             ) {

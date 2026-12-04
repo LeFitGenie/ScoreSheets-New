@@ -1,6 +1,6 @@
 package de.lefitgenie.scoresheets.data
 
-import de.lefitgenie.scoresheets.game.GameRules
+import de.lefitgenie.scoresheets.game.BaseGameRules
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index

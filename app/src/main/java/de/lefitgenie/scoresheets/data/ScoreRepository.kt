@@ -22,7 +22,8 @@ class ScoreRepository(private val dao: ScoreDao) {
         val now = System.currentTimeMillis()
         val id = dao.insertSession(
             SessionEntity(
-                gameRules = rules,
+                gameRules = rules.type.id,
+                options = serializeOptions(rules),
                 players = players.joinToString(PLAYER_SEPARATOR),
                 dealerIndex = 0,
                 createdAt = now,

@@ -87,7 +87,7 @@ class NewGameViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { repository.forgetPlayer(name) }
     }
 
-    fun start(rules: GameRules, onStarted: (Long) -> Unit) {
+    fun start(rules: BaseGameRules, onStarted: (Long) -> Unit) {
         val players = selected.toList()
         viewModelScope.launch {
             onStarted(repository.createSession(rules, players))

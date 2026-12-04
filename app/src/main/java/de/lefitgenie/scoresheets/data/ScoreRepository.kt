@@ -3,6 +3,7 @@ package de.lefitgenie.scoresheets.data
 import de.lefitgenie.scoresheets.game.Cell
 import de.lefitgenie.scoresheets.game.Entries
 import de.lefitgenie.scoresheets.game.GameRules
+import de.lefitgenie.scoresheets.game.GameType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -18,11 +19,11 @@ class ScoreRepository(private val dao: ScoreDao) {
         Entries(list.associate { Cell(it.rowIndex, it.fieldIndex, it.playerIndex) to it.amount })
     }
 
-    suspend fun createSession(rules: GameRules, players: List<String>): Long {
+    suspend fun createSession(rules: BaseGameRules, players: List<String>): Long {
         val now = System.currentTimeMillis()
         val id = dao.insertSession(
             SessionEntity(
-                gameType = rules.type,
+                gameRules = rules,
                 players = players.joinToString(PLAYER_SEPARATOR),
                 dealerIndex = 0,
                 createdAt = now,

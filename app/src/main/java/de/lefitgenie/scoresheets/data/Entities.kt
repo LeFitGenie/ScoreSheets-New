@@ -1,5 +1,6 @@
 package de.lefitgenie.scoresheets.data
 
+import de.lefitgenie.scoresheets.game.GameRules
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -10,7 +11,7 @@ const val PLAYER_SEPARATOR = "\n"
 @Entity(tableName = "sessions")
 data class SessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val gameType: String,
+    val gameRules: BaseGameRules,
     /** Spielernamen in Reihenfolge, getrennt durch [PLAYER_SEPARATOR]. */
     val players: String,
     val dealerIndex: Int,

@@ -34,7 +34,7 @@ fun deserializeOptions(value: String): Map<String, Any> {
         .associate { option ->
             option.name to when (OptionType.valueOf(option.type)) {
                 OptionType.BOOL -> option.value.toBoolean()
-                OptionType.INT -> option.value.toInt()
+                OptionType.NUMBER -> option.value.toInt()
                 OptionType.STRING -> option.value
             }
         }

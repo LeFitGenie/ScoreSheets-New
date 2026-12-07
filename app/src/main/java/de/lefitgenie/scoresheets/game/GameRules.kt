@@ -148,7 +148,9 @@ class PiratesRules : BaseGameRules() {
     override val type: GameType = GameType.PIRATES
     override val fields: List<FieldKind> = listOf(FieldKind.BID, FieldKind.TRICKS, FieldKind.BONUS)
 
-    const val ROUNDS = 10
+    companion object {
+        const val ROUNDS = 10
+    }
 
     override fun rowCount(playerCount: Int, entries: Entries): Int = ROUNDS
 
@@ -199,10 +201,13 @@ class PaschRules : BaseGameRules() {
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE)
 
     private val upperRows = 0..5
-    const val UPPER_BONUS_THRESHOLD = 63
-    const val UPPER_BONUS = 35
-    const val EXTRA_BONUS_VALUE = 100
-
+    
+    companion object {
+        const val UPPER_BONUS_THRESHOLD = 63
+        const val UPPER_BONUS = 35
+        const val EXTRA_BONUS_VALUE = 100
+    }
+    
     override fun paschCategory(row: Int): PaschCategory? = PaschCategory.entries.getOrNull(row)
 
     override fun rowCount(playerCount: Int, entries: Entries): Int = PaschCategory.entries.size

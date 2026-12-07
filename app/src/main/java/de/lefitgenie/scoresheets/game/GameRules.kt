@@ -31,14 +31,8 @@ interface GameRules {
     /** Gesamtpunktzahl, ab der das Spiel gewonnen ist (falls es so etwas gibt). */
     val targetScore: Int? get() = null
     
-    private val defaultOptions: List<GameOption>
-        get() = listOf(
-            GameOption("lowestWins", false),
-            GameOption("allowNegative", false)
-        )
-
-    val additionalOptions: List<GameOption>
-        get() = emptyList()
+    
+    val additionalOptions: List<GameOption> get() = emptyList()
 
     val options: List<GameOption>
 
@@ -93,12 +87,20 @@ interface GameRules {
 
 abstract class BaseGameRules : GameRules {
 
-    override var options: List<GameOption> =
-        (defaultOptions + additionalOptions)
-            .associateBy { it.name }
-            .values
-            .toList()
-        private set
+    private val defaultOptions = listOf(
+        GameOption("lowestWins", false),
+        GameOption("allowNegative", false)
+    )
+
+    private var configuredOptions: List<GameOption>? = null
+
+    final override var options: List<GameOption>
+        get() = configuredOptions ?: (
+            defaultOptions + additionalOptions
+        ).associateBy { it.name }.values.toList()
+        private set(value) {
+            configuredOptions = value
+        }
 
     fun updateOptions(values: Map<String, Any>) {
         options = options.map { option ->
@@ -110,7 +112,7 @@ abstract class BaseGameRules : GameRules {
 }
 
 /** Spiele ohne feste Rundenzahl: unten gibt es immer eine leere Zeile für die nächste Runde. */
-abstract class OpenEndedRules(override val type: GameType) : BaseGameRules {
+abstract class OpenEndedRules(override val type: GameType) : BaseGameRules() {
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE)
 
     override fun rowCount(playerCount: Int, entries: Entries): Int = entries.lastRow + 2

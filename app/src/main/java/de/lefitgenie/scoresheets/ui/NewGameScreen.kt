@@ -53,6 +53,7 @@ import de.lefitgenie.scoresheets.R
 import de.lefitgenie.scoresheets.ScoreSheetsApp
 import de.lefitgenie.scoresheets.data.PLAYER_SEPARATOR
 import de.lefitgenie.scoresheets.game.GameType
+import de.lefitgenie.scoresheets.game.BaseGameRules
 import de.lefitgenie.scoresheets.game.OptionType
 import de.lefitgenie.scoresheets.game.rulesFor
 import de.lefitgenie.scoresheets.game.dynamicOptionString

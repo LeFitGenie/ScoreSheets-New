@@ -160,13 +160,33 @@ fun SheetScreen(
                 actions = {
                     current?.let { game ->
                         when (game.type) {
+                            GameType.RUMMY -> {
+                                // Rummy-Buttons
+                            }
+
+                            GameType.SIXTY_SIX -> {
+                                // SixtySix-Buttons
+                            }
+                            
+                            GameType.PIRATES -> {
+                                // Pirates-Buttons
+                            }
+                                                                                    
                             GameType.TRICK_BIDDING -> {
                                 IconButton(onClick = viewModel::nextDealer) {
                                     Icon(
-                                        imageVector = Icons.Default.Done_All,
+                                        imageVector = Icons.Default.Done,
                                         contentDescription = "Wizzard-Aktion"
                                     )
                                 }
+                            }
+                            
+                            GameType.PASCH -> {
+                                // Pasch-Buttons
+                            }
+
+                            GameType.FREE -> {
+                                // Free Game-Buttons
                             }
                         }
 
@@ -174,7 +194,7 @@ fun SheetScreen(
                         if (game.players.size > 1 && game.type != GameType.PASCH) {
                             IconButton(onClick = viewModel::nextDealer) {
                                 Icon(
-                                    Icons.Default.Step_Over,
+                                    Icons.Default.SkipNext,
                                     contentDescription = stringResource(R.string.next_dealer)
                                 )
                             }

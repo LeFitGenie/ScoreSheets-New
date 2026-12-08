@@ -239,7 +239,8 @@ private fun SheetTable(
             Column(Modifier.width(contentWidth).fillMaxHeight()) {
                 HeaderRow(state)
                 LazyColumn(Modifier.weight(1f)) {
-                    items(rowCount) { row ->
+                   items(rows.size) { index ->
+                        val row = rows[index]
 
                         // Zusätzliche Zwischensumme vor UPPER_BONUS
                         if (

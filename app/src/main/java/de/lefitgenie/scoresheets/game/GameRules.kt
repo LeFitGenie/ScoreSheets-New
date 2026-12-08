@@ -201,6 +201,7 @@ class PaschRules : BaseGameRules() {
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE)
     
     override val additionalOptions = listOf(        
+        GameOption("showExtraBonus", false, false),        
         GameOption("yatzyRules", false, false),        
     ) 
 

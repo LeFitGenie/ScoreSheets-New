@@ -209,6 +209,21 @@ private fun SheetTable(
     val rules = state.rules
     val playerCount = state.players.size
     val rowCount = rules.rowCount(playerCount, state.entries)
+    
+    val rows = (0 until rowCount).filter { row ->
+        when (rules.paschCategory(row)) {
+            PaschCategory.EXTRA_BONUS ->
+                rules.optionBoolean("showExtraBonus")
+
+            PaschCategory.ONE_PAIR,
+            PaschCategory.TWO_PAIR ->
+                rules.optionBoolean("yatzyRules")
+
+            else -> true
+        }
+    }
+    
+    
     val totals = List(playerCount) { rules.total(it, playerCount, state.entries) }
     val winners = leaders(totals, rules.optionBoolean("lowestWins"), hasEntries = !state.entries.isEmpty)
     

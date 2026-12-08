@@ -30,7 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -177,7 +177,7 @@ fun SheetScreen(
                             GameType.TRICK_BIDDING -> {
                                 IconButton(onClick = viewModel::nextDealer) {
                                     Icon(
-                                        imageVector = Icons.Default.Done,
+                                        imageVector = Icons.Default.DoneAll,
                                         contentDescription = "Wizzard-Aktion"
                                     )
                                 }

@@ -13,57 +13,72 @@ class GameRulesTest {
 
     @Test
     fun pirates_exactBidScoresTwentyPerTrick() {
-        assertEquals(40, PiratesRules.score(round = 3, bid = 2, tricks = 2, bonus = 0))
+        private val piratesRules = PiratesRules()
+        
+        assertEquals(40, piratesRules.score(round = 3, bid = 2, tricks = 2, bonus = 0))
     }
 
     @Test
     fun pirates_bonusOnlyCountsWhenBidIsExact() {
-        assertEquals(50, PiratesRules.score(round = 2, bid = 1, tricks = 1, bonus = 30))
-        assertEquals(-10, PiratesRules.score(round = 2, bid = 1, tricks = 2, bonus = 30))
+        private val piratesRules = PiratesRules()
+        
+        assertEquals(50, piratesRules.score(round = 2, bid = 1, tricks = 1, bonus = 30))
+        assertEquals(-10, piratesRules.score(round = 2, bid = 1, tricks = 2, bonus = 30))
     }
 
     @Test
     fun pirates_zeroBidScalesWithRound() {
-        assertEquals(40, PiratesRules.score(round = 4, bid = 0, tricks = 0, bonus = 0))
-        assertEquals(-40, PiratesRules.score(round = 4, bid = 0, tricks = 1, bonus = 0))
+        private val piratesRules = PiratesRules()
+        
+        assertEquals(40, piratesRules.score(round = 4, bid = 0, tricks = 0, bonus = 0))
+        assertEquals(-40, piratesRules.score(round = 4, bid = 0, tricks = 1, bonus = 0))
     }
 
     @Test
     fun pirates_missedBidCostsTenPerDifference() {
-        assertEquals(-20, PiratesRules.score(round = 5, bid = 3, tricks = 1, bonus = 0))
+        private val piratesRules = PiratesRules()
+        
+        assertEquals(-20, piratesRules.score(round = 5, bid = 3, tricks = 1, bonus = 0))
     }
 
     @Test
     fun pirates_rowIsIncompleteWithoutBidAndTricks() {
+        private val piratesRules = PiratesRules()
+        
         val entries = entriesOf(cell(0, 0, 0, 1))
-        assertNull(PiratesRules.rowScore(0, 0, 2, entries))
+        assertNull(piratesRules.rowScore(0, 0, 2, entries))
     }
 
     @Test
     fun trickBidding_scores() {
-        assertEquals(40, TrickBiddingRules.score(bid = 2, tricks = 2))
-        assertEquals(20, TrickBiddingRules.score(bid = 0, tricks = 0))
-        assertEquals(-20, TrickBiddingRules.score(bid = 1, tricks = 3))
+        private val trickBiddingRules = TrickBiddingRules()
+        
+        assertEquals(40, trickBiddingRules.score(bid = 2, tricks = 2))
+        assertEquals(20, trickBiddingRules.score(bid = 0, tricks = 0))
+        assertEquals(-20, trickBiddingRules.score(bid = 1, tricks = 3))
     }
 
     @Test
     fun trickBidding_roundCountDependsOnPlayers() {
-        val empty = Entries()
-        assertEquals(20, TrickBiddingRules.rowCount(3, empty))
-        assertEquals(15, TrickBiddingRules.rowCount(4, empty))
-        assertEquals(12, TrickBiddingRules.rowCount(5, empty))
-        assertEquals(10, TrickBiddingRules.rowCount(6, empty))
+        private val trickBiddingRules = TrickBiddingRules()
+        val empty = Entries()        
+        
+        assertEquals(20, trickBiddingRules.rowCount(3, empty))
+        assertEquals(15, trickBiddingRules.rowCount(4, empty))
+        assertEquals(12, trickBiddingRules.rowCount(5, empty))
+        assertEquals(10, trickBiddingRules.rowCount(6, empty))
     }
 
     @Test
-    fun pasch_upperBonusAtSixtyThree() {
+    fun pasch_upperBonusAtSixtyThree() {        
+        private val paschRules = PaschRules()
         val entries = entriesOf(
             cell(0, 0, 0, 3), cell(1, 0, 0, 6), cell(2, 0, 0, 9),
             cell(3, 0, 0, 12), cell(4, 0, 0, 15), cell(5, 0, 0, 18),
         )
         val bonusRow = PaschCategory.UPPER_BONUS.ordinal
-        assertEquals(35, PaschRules.rowScore(bonusRow, 0, 1, entries))
-        assertEquals(63 + 35, PaschRules.total(0, 1, entries))
+        assertEquals(35, paschRules.rowScore(bonusRow, 0, 1, entries))
+        assertEquals(63 + 35, paschRules.total(0, 1, entries))
     }
 
     @Test

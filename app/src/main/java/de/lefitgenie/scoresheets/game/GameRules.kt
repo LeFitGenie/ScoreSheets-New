@@ -166,7 +166,7 @@ class PiratesRules : BaseGameRules() {
      * Ansage 0: 10 Punkte pro Runde, wenn kein Stich gemacht wurde, sonst 10 Minuspunkte pro Runde.
      * Ansage über 0: genau getroffen gibt 20 pro Stich plus Bonus, sonst 10 Minuspunkte pro Abweichung.
      */
-    fun score(round: Int, bid: Int, tricks: Int, bonus: Int): Int = when {
+    internal fun score(round: Int, bid: Int, tricks: Int, bonus: Int): Int = when {
         bid == 0 -> if (tricks == 0) 10 * round else -10 * round
         bid == tricks -> 20 * bid + bonus
         else -> -10 * abs(bid - tricks)
@@ -191,7 +191,7 @@ class TrickBiddingRules : BaseGameRules() {
 
     override fun maxValue(row: Int, field: Int): Int = row + 1
 
-    fun score(bid: Int, tricks: Int): Int =
+    internal fun score(bid: Int, tricks: Int): Int =
         if (bid == tricks) 20 + 10 * tricks else -10 * abs(bid - tricks)
 }
 

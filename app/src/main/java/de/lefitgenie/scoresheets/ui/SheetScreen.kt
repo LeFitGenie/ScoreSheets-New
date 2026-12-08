@@ -31,7 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.StepOver
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -134,6 +134,10 @@ class SheetViewModel(
     fun clearFields() {
         val current = state.value ?: return        
     }
+    
+    fun lockBids() {
+        val current = state.value ?: return        
+    }
 }
 
 private val LabelWidth = 112.dp
@@ -175,10 +179,10 @@ fun SheetScreen(
                             }
                                                                                     
                             GameType.TRICK_BIDDING -> {
-                                IconButton(onClick = viewModel::nextDealer) {
+                                IconButton(onClick = viewModel::lockBids) {
                                     Icon(
                                         imageVector = Icons.Default.DoneAll,
-                                        contentDescription = "Wizzard-Aktion"
+                                        contentDescription = stringResource(R.string.trickbid_lock)
                                     )
                                 }
                             }
@@ -196,7 +200,7 @@ fun SheetScreen(
                         if (game.players.size > 1 && game.type != GameType.PASCH) {
                             IconButton(onClick = viewModel::nextDealer) {
                                 Icon(
-                                    Icons.Default.SkipNext,
+                                    Icons.Default.StepOver,
                                     contentDescription = stringResource(R.string.next_dealer)
                                 )
                             }
@@ -205,7 +209,7 @@ fun SheetScreen(
                         IconButton(onClick = viewModel::clearFields) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
-                                contentDescription = "Clear"
+                                contentDescription = stringResource(R.string.clear)
                             )
                         }
                     }
@@ -393,7 +397,7 @@ private fun HeaderRow(state: SheetUiState) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (index == state.dealerIndex && state.players.size > 1) {
+                if (index == state.dealerIndex && state.players.size > 1 && state.type != GameType.PASCH) {
                     Box(
                         modifier = Modifier
                             .padding(start = 4.dp)

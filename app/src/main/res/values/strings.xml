@@ -51,6 +51,8 @@
     <string name="invalid">Invalid value</string>
     <string name="subtotal">SubTotal</string>
 
+    <string name="trickbid_lock">Lock Bids</string>
+
     <string name="pasch_ones">Ones</string>
     <string name="pasch_twos">Twos</string>
     <string name="pasch_threes">Threes</string>

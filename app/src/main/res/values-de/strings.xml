@@ -51,6 +51,8 @@
     <string name="invalid">Ungültiger Wert</string>
     <string name="subtotal">Zwischensumme</string>
 
+    <string name="trickbid_lock">Lock Bids</string>
+
     <string name="pasch_ones">Einser</string>
     <string name="pasch_twos">Zweier</string>
     <string name="pasch_threes">Dreier</string>

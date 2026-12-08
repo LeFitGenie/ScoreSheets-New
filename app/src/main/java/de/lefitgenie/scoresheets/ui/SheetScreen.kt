@@ -128,6 +128,10 @@ class SheetViewModel(
             repository.setDealer(sessionId, (current.dealerIndex + 1) % current.players.size)
         }
     }
+    
+    fun clearFields() {
+        val current = state.value ?: return        
+    }
 }
 
 private val LabelWidth = 112.dp
@@ -154,12 +158,36 @@ fun SheetScreen(
                     }
                 },
                 actions = {
-                    if (current != null && current.players.size > 1) {
-                        IconButton(onClick = viewModel::nextDealer) {
-                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.next_dealer))
+                    current?.let { game ->
+                        when (game.type) {
+                            GameType.TRICK_BIDDING -> {
+                                IconButton(onClick = viewModel::nextDealer) {
+                                    Icon(
+                                        imageVector = Icons.Default.Done_All,
+                                        contentDescription = "Wizzard-Aktion"
+                                    )
+                                }
+                            }
+                        }
+
+                        // Spielübergreifende Aktion(en)
+                        if (game.players.size > 1 && game.type != GameType.PASCH) {
+                            IconButton(onClick = viewModel::nextDealer) {
+                                Icon(
+                                    Icons.Default.Step_Over,
+                                    contentDescription = stringResource(R.string.next_dealer)
+                                )
+                            }
+                        }
+                        
+                        IconButton(onClick = viewModel::clearFields) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Clear"
+                            )
                         }
                     }
-                },
+                }
             )
         },
     ) { padding ->

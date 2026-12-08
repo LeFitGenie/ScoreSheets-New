@@ -26,7 +26,6 @@ fun PaschCategory.labelRes(): Int = when (this) {
     PaschCategory.UPPER_BONUS -> R.string.pasch_upper_bonus
     PaschCategory.ONE_PAIR -> R.string.pasch_one_pair
     PaschCategory.TWO_PAIR -> R.string.pasch_two_pair
-    PaschCategory.UPPER_BONUS -> R.string.pasch_upper_bonus
     PaschCategory.THREE_KIND -> R.string.pasch_three_kind
     PaschCategory.FOUR_KIND -> R.string.pasch_four_kind
     PaschCategory.FULL_HOUSE -> R.string.pasch_full_house

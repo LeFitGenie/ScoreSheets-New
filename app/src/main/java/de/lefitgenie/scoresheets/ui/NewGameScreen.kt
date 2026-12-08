@@ -228,60 +228,67 @@ fun NewGameScreen(
             rules.options
                 .filter { !it.hidden }
                 .forEach { option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 40.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = dynamicOptionString(option.name),
+                            modifier = Modifier.weight(1f),
+                            fontSize = 14.sp,
+                        )
 
-                    when (option.type) {
-                        OptionType.BOOL -> {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {                                                                
-                                Text(
-                                    text = dynamicOptionString(option.name),
-                                    modifier = Modifier.weight(1f),
-                                )
-
+                        when (option.type) {
+                            OptionType.BOOL -> {
                                 Checkbox(
-                                    checked = optionValues[option.name] as? Boolean
-                                        ?: false,
+                                    checked = optionValues[option.name] as? Boolean ?: false,
                                     onCheckedChange = {
                                         optionValues[option.name] = it
                                     },
                                 )
                             }
+
+                            OptionType.NUMBER,
+                            OptionType.STRING -> {
+                                val value = optionValues[option.name]?.toString()
+                                    ?: option.value.toString()
+
+                                val invalid = option.type == OptionType.NUMBER &&
+                                    value.toIntOrNull() == null
+
+                                OutlinedTextField(
+                                    value = value,
+                                    onValueChange = {
+                                        optionValues[option.name] = it
+                                    },
+                                    singleLine = true,
+                                    isError = invalid,
+                                    supportingText = {
+                                        if (invalid) {
+                                            Text(
+                                                text = stringResource(R.string.invalid),
+                                                fontSize = 11.sp,
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.width(120.dp),
+                                    textStyle = LocalTextStyle.current.copy(
+                                        fontSize = 14.sp,
+                                    ),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = if (option.type == OptionType.NUMBER)
+                                            KeyboardType.Number
+                                        else
+                                            KeyboardType.Text,
+                                        imeAction = ImeAction.Done,
+                                    ),
+                                )
+                            }
                         }
-
-                        OptionType.NUMBER,
-                        OptionType.STRING -> {
-                            val value = optionValues[option.name]?.toString()
-                                ?: option.value.toString()
-
-                            val invalid = option.type == OptionType.NUMBER &&
-                                value.toIntOrNull() == null
-
-                            OutlinedTextField(
-                                value = value,
-                                onValueChange = {
-                                    optionValues[option.name] = it
-                                },
-                                label = { Text(option.name) },
-                                singleLine = true,
-                                isError = invalid,
-                                supportingText = {
-                                    if (invalid) {
-                                        Text(text = stringResource(R.string.invalid))
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = if (option.type == OptionType.NUMBER)
-                                        KeyboardType.Number
-                                    else
-                                        KeyboardType.Text,
-                                    imeAction = ImeAction.Done,
-                                ),
-                            )
-                        }
-                    }
+                    }                    
                 }
 
             Spacer(modifier = Modifier.height(4.dp))

@@ -10,7 +10,7 @@ enum class FieldKind { SCORE, BID, TRICKS, BONUS, COUNT }
 enum class PaschCategory {
     ONES, TWOS, THREES, FOURS, FIVES, SIXES, 
     UPPER_BONUS,
-    THREE_KIND, FOUR_KIND, FULL_HOUSE, SMALL_STRAIGHT, LARGE_STRAIGHT, FIVE_KIND, CHANCE,
+    ONE_PAIR, TWO_PAIR, THREE_KIND, FOUR_KIND, FULL_HOUSE, SMALL_STRAIGHT, LARGE_STRAIGHT, FIVE_KIND, CHANCE,
     EXTRA_BONUS,
 }
 
@@ -199,6 +199,10 @@ class TrickBiddingRules : BaseGameRules() {
 class PaschRules : BaseGameRules() {
     override val type: GameType = GameType.PASCH
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE)
+    
+    override val additionalOptions = listOf(        
+        GameOption("yatzyRules", false, false),        
+    ) 
 
     private val upperRows = 0..5
     
@@ -258,7 +262,7 @@ class PaschRules : BaseGameRules() {
     override fun maxValue(row: Int, field: Int): Int? = when (paschCategory(row)) {
         PaschCategory.ONES, PaschCategory.TWOS, PaschCategory.THREES,
         PaschCategory.FOURS, PaschCategory.FIVES, PaschCategory.SIXES -> 5 * (row + 1)
-        PaschCategory.THREE_KIND, PaschCategory.FOUR_KIND, PaschCategory.CHANCE -> 30
+        PaschCategory.ONE_PAIR,PaschCategory.TWO_PAIR,PaschCategory.THREE_KIND, PaschCategory.FOUR_KIND, PaschCategory.CHANCE -> 30
         PaschCategory.FULL_HOUSE -> 25
         PaschCategory.SMALL_STRAIGHT -> 30
         PaschCategory.LARGE_STRAIGHT -> 40

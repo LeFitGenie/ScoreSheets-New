@@ -29,6 +29,7 @@
     <string name="delete_game_message">Das Spiel und alle Punkte werden entfernt.</string>
 
     <string name="option_lowestWins">Niedrigste gewinnt</string>
+    <string name="option_yatzyRules">Yatzy Regeln</string>    
 
     <string name="game_rummy">Rommé</string>
     <string name="game_sixty_six">Sechsundsechzig</string>
@@ -57,6 +58,8 @@
     <string name="pasch_fives">Fünfer</string>
     <string name="pasch_sixes">Sechser</string>    
     <string name="pasch_upper_bonus">Bonus (ab 63)</string>
+    <string name="pasch_one_pair">Ein Paar</string>
+    <string name="pasch_two_pair">Zwei Paare</string>
     <string name="pasch_three_kind">Dreierpasch</string>
     <string name="pasch_four_kind">Viererpasch</string>
     <string name="pasch_full_house">Full House</string>

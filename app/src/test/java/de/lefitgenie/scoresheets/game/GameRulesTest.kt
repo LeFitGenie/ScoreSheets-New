@@ -143,8 +143,8 @@ class GameRulesTest {
     @Test
     fun sixtySix_hasTargetOfSeven() {
         val sixtySixRules =  SixtySixRules()
-        
-        assertEquals(7, sixtySixRules.targetScore)
+                        
+        assertEquals(7, sixtySixRules.optionInt("targetScore"))
         assertEquals(3, sixtySixRules.maxValue(0, 0))
     }
 

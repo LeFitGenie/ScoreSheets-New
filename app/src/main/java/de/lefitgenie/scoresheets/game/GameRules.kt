@@ -27,10 +27,6 @@ interface GameRules {
 
     /** Eingabefelder pro Zelle, der Index entspricht [Cell.field]. */
     val fields: List<FieldKind>
-
-    /** Gesamtpunktzahl, ab der das Spiel gewonnen ist (falls es so etwas gibt). */
-    val targetScore: Int? get() = null
-    
     
     val additionalOptions: List<GameOption> get() = emptyList()
 
@@ -128,7 +124,9 @@ class RummyRules : OpenEndedRules(GameType.RUMMY) {
 }
 
 class SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
-    override val targetScore: Int = 7
+    override val additionalOptions = listOf(        
+        GameOption("targetScore", 7)
+    )
 
     /** Pro Spiel gibt es 1 bis 3 Punkte; 0 für die Verlierer. */
     override fun maxValue(row: Int, field: Int): Int = 3
@@ -137,7 +135,8 @@ class SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
 class FreeRules : OpenEndedRules(GameType.FREE) {   
     override val additionalOptions = listOf(        
         GameOption("lowestWins", false, false),
-        GameOption("startValue", 200, false),
+        GameOption("startValue", 0, false),
+        GameOption("targetScore", 100, false)
     ) 
 }
 

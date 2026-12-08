@@ -511,7 +511,7 @@ private fun TotalsRow(rules: GameRules, totals: List<Int>, winners: Set<Int>) {
         LabelCell(stringResource(R.string.total), bold = true)
         totals.forEachIndexed { index, total ->
             val isLeader = index in winners
-            val reached = rules.targetScore?.let { total >= it } == true
+            val reached = rules.optionInt("targetScore")?.let { total >= it } == true
             Box(
                 modifier = Modifier
                     .weight(1f)

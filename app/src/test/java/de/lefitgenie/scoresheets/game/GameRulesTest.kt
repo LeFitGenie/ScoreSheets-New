@@ -122,6 +122,7 @@ class GameRulesTest {
     @Test
     fun openEnded_alwaysOffersOneEmptyRow() {
         val rummyRules =  RummyRules()
+        
         assertEquals(1, rummyRules.rowCount(2, Entries()))
         assertEquals(4, rummyRules.rowCount(2, entriesOf(cell(2, 0, 1, 10))))
     }

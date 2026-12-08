@@ -84,6 +84,7 @@ import kotlinx.coroutines.launch
 
 data class SheetUiState(
     val type: GameType,
+    val rules: BaseGameRules,
     val players: List<String>,
     val dealerIndex: Int,
     val entries: Entries,
@@ -97,16 +98,24 @@ class SheetViewModel(
     private val sessionId: Long = checkNotNull(savedStateHandle["sessionId"])
 
     val state: StateFlow<SheetUiState?> =
-        combine(repository.session(sessionId), repository.entries(sessionId)) { session, entries ->
-            session?.let {
+        combine(
+            repository.game(sessionId),
+            repository.entries(sessionId)
+        ) { game, entries ->
+            game?.let {
                 SheetUiState(
-                    type = GameType.fromId(it.gameType),
-                    players = it.playerNames,
-                    dealerIndex = it.dealerIndex,
-                    entries = entries,
+                    type = it.rules.type,
+                    rules = it.rules,
+                    players = it.session.playerNames,
+                    dealerIndex = it.session.dealerIndex,
+                    entries = entries
                 )
             }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            null
+        )
 
     fun saveCell(row: Int, player: Int, values: Map<Int, Int?>) {
         viewModelScope.launch { repository.setCell(sessionId, row, player, values) }
@@ -164,7 +173,7 @@ fun SheetScreen(
 
     val target = editing
     if (current != null && target != null) {
-        val rules = rulesFor(current.type)
+        val rules = current.rules
         EditDialog(
             rules = rules,
             row = target.first,
@@ -196,7 +205,7 @@ private fun SheetTable(
     onCellClick: (row: Int, player: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rules = remember(state.type) { rulesFor(state.type) }
+    val rules = state.rules
     val playerCount = state.players.size
     val rowCount = rules.rowCount(playerCount, state.entries)
     val totals = List(playerCount) { rules.total(it, playerCount, state.entries) }

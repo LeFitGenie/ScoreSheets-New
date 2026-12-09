@@ -1,5 +1,6 @@
 package de.lefitgenie.scoresheets.game
 
+import de.lefitgenie.scoresheets.game.GameOption
 import kotlin.math.abs
 
 /** Art eines Eingabefelds; die Oberfläche ordnet jedem Eintrag eine Beschriftung zu. */
@@ -9,7 +10,7 @@ enum class FieldKind { SCORE, BID, TRICKS, BONUS, COUNT }
 enum class PaschCategory {
     ONES, TWOS, THREES, FOURS, FIVES, SIXES, 
     UPPER_BONUS,
-    THREE_KIND, FOUR_KIND, FULL_HOUSE, SMALL_STRAIGHT, LARGE_STRAIGHT, FIVE_KIND, CHANCE,
+    ONE_PAIR, TWO_PAIR, THREE_KIND, FOUR_KIND, FULL_HOUSE, SMALL_STRAIGHT, LARGE_STRAIGHT, FIVE_KIND, CHANCE,
     EXTRA_BONUS,
 }
 
@@ -26,13 +27,23 @@ interface GameRules {
 
     /** Eingabefelder pro Zelle, der Index entspricht [Cell.field]. */
     val fields: List<FieldKind>
+    
+    val additionalOptions: List<GameOption> get() = emptyList()
 
-    /** Bei Spielen wie Rommé gewinnt, wer am wenigsten Punkte hat. */
-    val lowestWins: Boolean get() = false
+    val options: List<GameOption>
 
-    /** Gesamtpunktzahl, ab der das Spiel gewonnen ist (falls es so etwas gibt). */
-    val targetScore: Int? get() = null
+    private fun option(name: String): Any? =
+        options.firstOrNull { it.name == name }?.value 
+        
+    fun optionBoolean(name: String, default: Boolean = false): Boolean =
+        option(name) as? Boolean ?: default
 
+    fun optionInt(name: String, default: Int = -1): Int =
+        option(name) as? Int ?: default
+
+    fun optionString(name: String, default: String = ""): String =
+        option(name) as? String ?: default        
+    
     fun rowCount(playerCount: Int, entries: Entries): Int
 
     /** Punkte einer Zeile für einen Spieler, oder null solange die Zeile unvollständig ist. */
@@ -62,9 +73,7 @@ interface GameRules {
     }
 
     fun fieldType(row: Int): FieldType = FieldType.DEFAULT
-
-    fun allowNegative(field: Int): Boolean = false
-
+    
     fun isValid(row: Int, value: Int?): Boolean = true
 	
 	fun maxValue(row: Int, field: Int): Int? = null
@@ -72,8 +81,35 @@ interface GameRules {
     fun paschCategory(row: Int): PaschCategory? = null
 }
 
+abstract class BaseGameRules : GameRules {
+
+    private val defaultOptions = listOf(
+        GameOption("lowestWins", false),
+        GameOption("allowNegative", false),
+        GameOption("hasDealer", true),
+    )
+
+    private var configuredOptions: List<GameOption>? = null
+
+    final override var options: List<GameOption>
+        get() = configuredOptions ?: (
+            defaultOptions + additionalOptions
+        ).associateBy { it.name }.values.toList()
+        private set(value) {
+            configuredOptions = value
+        }
+
+    fun updateOptions(values: Map<String, Any>) {
+        options = options.map { option ->
+            option.copy(
+                value = values[option.name] ?: option.value
+            )
+        }
+    }
+}
+
 /** Spiele ohne feste Rundenzahl: unten gibt es immer eine leere Zeile für die nächste Runde. */
-abstract class OpenEndedRules(override val type: GameType) : GameRules {
+abstract class OpenEndedRules(override val type: GameType) : BaseGameRules() {
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE)
 
     override fun rowCount(playerCount: Int, entries: Entries): Int = entries.lastRow + 2
@@ -82,30 +118,40 @@ abstract class OpenEndedRules(override val type: GameType) : GameRules {
         entries[row, 0, player]
 }
 
-object RummyRules : OpenEndedRules(GameType.RUMMY) {
-    override val lowestWins: Boolean = true
-    override fun allowNegative(field: Int): Boolean = true
+class RummyRules : OpenEndedRules(GameType.RUMMY) {    
+    override val additionalOptions = listOf(        
+        GameOption("lowestWins", true)        
+    )
 }
 
-object SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
-    override val targetScore: Int = 7
+class SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
+    override val additionalOptions = listOf(        
+        GameOption("targetScore", 7)
+    )
 
     /** Pro Spiel gibt es 1 bis 3 Punkte; 0 für die Verlierer. */
     override fun maxValue(row: Int, field: Int): Int = 3
 }
 
-object FreeRules : OpenEndedRules(GameType.FREE) {
-    override fun allowNegative(field: Int): Boolean = true
+class FreeRules : OpenEndedRules(GameType.FREE) {   
+    override val additionalOptions = listOf(        
+        GameOption("hasDealer", true, false),
+        GameOption("lowestWins", false, false),
+        GameOption("startValue", 0, false),
+        GameOption("targetScore", 100, false)
+    ) 
 }
 
 /**
  * Piraten (Stichspiel mit Ansage): 10 Runden, Ansage und Stiche pro Runde plus optionale Bonuspunkte.
  */
-object PiratesRules : GameRules {
+class PiratesRules : BaseGameRules() {
     override val type: GameType = GameType.PIRATES
     override val fields: List<FieldKind> = listOf(FieldKind.BID, FieldKind.TRICKS, FieldKind.BONUS)
 
-    const val ROUNDS = 10
+    companion object {
+        const val ROUNDS = 10
+    }
 
     override fun rowCount(playerCount: Int, entries: Entries): Int = ROUNDS
 
@@ -121,7 +167,7 @@ object PiratesRules : GameRules {
      * Ansage 0: 10 Punkte pro Runde, wenn kein Stich gemacht wurde, sonst 10 Minuspunkte pro Runde.
      * Ansage über 0: genau getroffen gibt 20 pro Stich plus Bonus, sonst 10 Minuspunkte pro Abweichung.
      */
-    fun score(round: Int, bid: Int, tricks: Int, bonus: Int): Int = when {
+    internal fun score(round: Int, bid: Int, tricks: Int, bonus: Int): Int = when {
         bid == 0 -> if (tricks == 0) 10 * round else -10 * round
         bid == tricks -> 20 * bid + bonus
         else -> -10 * abs(bid - tricks)
@@ -132,7 +178,7 @@ object PiratesRules : GameRules {
  * Stichspiel mit Ansage (3 bis 6 Spieler): 60 geteilt durch Spielerzahl Runden.
  * Richtig angesagt gibt 20 Punkte plus 10 pro Stich, sonst 10 Minuspunkte pro Abweichung.
  */
-object TrickBiddingRules : GameRules {
+class TrickBiddingRules : BaseGameRules() {
     override val type: GameType = GameType.TRICK_BIDDING
     override val fields: List<FieldKind> = listOf(FieldKind.BID, FieldKind.TRICKS)
 
@@ -146,20 +192,29 @@ object TrickBiddingRules : GameRules {
 
     override fun maxValue(row: Int, field: Int): Int = row + 1
 
-    fun score(bid: Int, tricks: Int): Int =
+    internal fun score(bid: Int, tricks: Int): Int =
         if (bid == tricks) 20 + 10 * tricks else -10 * abs(bid - tricks)
 }
 
 /** Würfelspiel mit 13 Kategorien, Bonus ab 63 Punkten im oberen Teil und Zusatz-Päschen. */
-object PaschRules : GameRules {
+class PaschRules : BaseGameRules() {
     override val type: GameType = GameType.PASCH
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE)
+    
+    override val additionalOptions = listOf(        
+        GameOption("showExtraBonus", false, false),        
+        GameOption("yatzyRules", false, false),        
+        GameOption("hasDealer", false)                         
+    ) 
 
     private val upperRows = 0..5
-    const val UPPER_BONUS_THRESHOLD = 63
-    const val UPPER_BONUS = 35
-    const val EXTRA_BONUS_VALUE = 100
-
+    
+    companion object {
+        const val UPPER_BONUS_THRESHOLD = 63
+        const val UPPER_BONUS = 35
+        const val EXTRA_BONUS_VALUE = 100
+    }
+    
     override fun paschCategory(row: Int): PaschCategory? = PaschCategory.entries.getOrNull(row)
 
     override fun rowCount(playerCount: Int, entries: Entries): Int = PaschCategory.entries.size
@@ -210,7 +265,7 @@ object PaschRules : GameRules {
     override fun maxValue(row: Int, field: Int): Int? = when (paschCategory(row)) {
         PaschCategory.ONES, PaschCategory.TWOS, PaschCategory.THREES,
         PaschCategory.FOURS, PaschCategory.FIVES, PaschCategory.SIXES -> 5 * (row + 1)
-        PaschCategory.THREE_KIND, PaschCategory.FOUR_KIND, PaschCategory.CHANCE -> 30
+        PaschCategory.ONE_PAIR,PaschCategory.TWO_PAIR,PaschCategory.THREE_KIND, PaschCategory.FOUR_KIND, PaschCategory.CHANCE -> 30
         PaschCategory.FULL_HOUSE -> 25
         PaschCategory.SMALL_STRAIGHT -> 30
         PaschCategory.LARGE_STRAIGHT -> 40
@@ -220,13 +275,13 @@ object PaschRules : GameRules {
     }
 }
 
-fun rulesFor(type: GameType): GameRules = when (type) {
-    GameType.RUMMY -> RummyRules
-    GameType.SIXTY_SIX -> SixtySixRules
-    GameType.PIRATES -> PiratesRules
-    GameType.TRICK_BIDDING -> TrickBiddingRules
-    GameType.PASCH -> PaschRules
-    GameType.FREE -> FreeRules
+fun rulesFor(type: GameType): BaseGameRules = when (type) {
+    GameType.RUMMY -> RummyRules()
+    GameType.SIXTY_SIX -> SixtySixRules()
+    GameType.PIRATES -> PiratesRules()
+    GameType.TRICK_BIDDING -> TrickBiddingRules()
+    GameType.PASCH -> PaschRules()
+    GameType.FREE -> FreeRules()
 }
 
 /** Indizes der Spieler mit der besten Punktzahl. Leer, solange noch nichts eingetragen wurde. */

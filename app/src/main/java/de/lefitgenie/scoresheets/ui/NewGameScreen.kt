@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,15 +26,18 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
@@ -38,7 +45,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +58,10 @@ import de.lefitgenie.scoresheets.R
 import de.lefitgenie.scoresheets.ScoreSheetsApp
 import de.lefitgenie.scoresheets.data.PLAYER_SEPARATOR
 import de.lefitgenie.scoresheets.game.GameType
+import de.lefitgenie.scoresheets.game.BaseGameRules
+import de.lefitgenie.scoresheets.game.OptionType
+import de.lefitgenie.scoresheets.game.rulesFor
+import de.lefitgenie.scoresheets.game.dynamicOptionString
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -79,10 +93,10 @@ class NewGameViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { repository.forgetPlayer(name) }
     }
 
-    fun start(type: GameType, onStarted: (Long) -> Unit) {
+    fun start(rules: BaseGameRules, onStarted: (Long) -> Unit) {
         val players = selected.toList()
         viewModelScope.launch {
-            onStarted(repository.createSession(type, players))
+            onStarted(repository.createSession(rules, players))
         }
     }
 }
@@ -183,10 +197,114 @@ fun NewGameScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            
+            
+            val rules = remember(type) { rulesFor(type) }
 
-            Button(
-                onClick = { viewModel.start(type, onStarted) },
-                enabled = selected.size >= type.minPlayers,
+            val optionValues = remember(rules) {
+                mutableStateMapOf<String, Any>().apply {
+                    rules.options
+                        .filter { !it.hidden }
+                        .forEach { option ->
+                            put(option.name, option.value)
+                        }
+                }
+            }    
+            
+            val invalidOptions = rules.options
+                .filter { !it.hidden && it.type == OptionType.NUMBER }
+                .filter { option ->
+                    optionValues[option.name]
+                        ?.toString()
+                        ?.toIntOrNull() == null
+                }
+                .map { it.name }
+
+            val optionsValid = invalidOptions.isEmpty()
+            
+            if (rules.options.filter { !it.hidden }.size > 0) {
+                Text(
+                    text = stringResource(R.string.available_options),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }                        
+            
+            // Spieloptionen
+            rules.options
+                .filter { !it.hidden }
+                .forEach { option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 40.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = dynamicOptionString(option.name),
+                            modifier = Modifier.weight(1f),
+                            fontSize = 14.sp,
+                        )
+
+                        when (option.type) {
+                            OptionType.BOOL -> {
+                                Checkbox(
+                                    checked = optionValues[option.name] as? Boolean ?: false,
+                                    onCheckedChange = {
+                                        optionValues[option.name] = it
+                                    },
+                                )
+                            }
+
+                            OptionType.NUMBER,
+                            OptionType.STRING -> {
+                                val value = optionValues[option.name]?.toString()
+                                    ?: option.value.toString()
+
+                                val invalid = option.type == OptionType.NUMBER &&
+                                    value.toIntOrNull() == null
+
+                                OutlinedTextField(
+                                    value = value,
+                                    onValueChange = {
+                                        optionValues[option.name] = it
+                                    },
+                                    singleLine = true,
+                                    isError = invalid,
+                                    supportingText = {
+                                        if (invalid) {
+                                            Text(
+                                                text = stringResource(R.string.invalid),
+                                                fontSize = 11.sp,
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.width(120.dp),
+                                    textStyle = LocalTextStyle.current.copy(
+                                        fontSize = 14.sp,
+                                    ),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = if (option.type == OptionType.NUMBER)
+                                            KeyboardType.Number
+                                        else
+                                            KeyboardType.Text,
+                                        imeAction = ImeAction.Done,
+                                    ),
+                                )
+                            }
+                        }
+                    }                    
+                }
+
+            Spacer(modifier = Modifier.height(4.dp))
+            
+            Button(                                
+                onClick = { 
+                    val rules = rulesFor(type)
+                    rules.updateOptions(optionValues.toMap())
+                    viewModel.start(rules, onStarted) 
+                    },
+                enabled = selected.size >= type.minPlayers && optionsValid,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.start_game))
@@ -194,3 +312,5 @@ fun NewGameScreen(
         }
     }
 }
+
+

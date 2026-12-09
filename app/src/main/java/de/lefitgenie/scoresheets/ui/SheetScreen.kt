@@ -30,6 +30,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -70,21 +74,28 @@ import de.lefitgenie.scoresheets.R
 import de.lefitgenie.scoresheets.ScoreSheetsApp
 import de.lefitgenie.scoresheets.game.Entries
 import de.lefitgenie.scoresheets.game.GameRules
+import de.lefitgenie.scoresheets.game.BaseGameRules
+import de.lefitgenie.scoresheets.game.GameOption
 import de.lefitgenie.scoresheets.game.PaschCategory
 import de.lefitgenie.scoresheets.game.GameType
 import de.lefitgenie.scoresheets.game.FieldType
+import de.lefitgenie.scoresheets.game.FieldKind
 import de.lefitgenie.scoresheets.game.leaders
 import de.lefitgenie.scoresheets.game.rulesFor
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class SheetUiState(
     val type: GameType,
+    val rules: BaseGameRules,
     val players: List<String>,
     val dealerIndex: Int,
+    val bidsLocked: Boolean = false,
     val entries: Entries,
 )
 
@@ -94,18 +105,29 @@ class SheetViewModel(
 ) : AndroidViewModel(application) {
     private val repository = getApplication<ScoreSheetsApp>().repository
     private val sessionId: Long = checkNotNull(savedStateHandle["sessionId"])
+    private val _bidsLocked = MutableStateFlow(false)
 
     val state: StateFlow<SheetUiState?> =
-        combine(repository.session(sessionId), repository.entries(sessionId)) { session, entries ->
-            session?.let {
+        combine(
+            repository.game(sessionId),
+            repository.entries(sessionId),
+            _bidsLocked
+        ) { game, entries, bidsLocked ->
+            game?.let {
                 SheetUiState(
-                    type = GameType.fromId(it.gameType),
-                    players = it.playerNames,
-                    dealerIndex = it.dealerIndex,
-                    entries = entries,
+                    type = it.rules.type,
+                    rules = it.rules,
+                    players = it.session.playerNames,
+                    bidsLocked = bidsLocked,
+                    dealerIndex = it.session.dealerIndex,
+                    entries = entries
                 )
             }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            null
+        )
 
     fun saveCell(row: Int, player: Int, values: Map<Int, Int?>) {
         viewModelScope.launch { repository.setCell(sessionId, row, player, values) }
@@ -116,6 +138,14 @@ class SheetViewModel(
         viewModelScope.launch {
             repository.setDealer(sessionId, (current.dealerIndex + 1) % current.players.size)
         }
+    }
+    
+    fun clearFields() {
+        val current = state.value ?: return        
+    }
+    
+    fun lockBids() {
+        _bidsLocked.update { !it }
     }
 }
 
@@ -143,12 +173,63 @@ fun SheetScreen(
                     }
                 },
                 actions = {
-                    if (current != null && current.players.size > 1) {
-                        IconButton(onClick = viewModel::nextDealer) {
-                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.next_dealer))
+                    current?.let { game ->
+                        when (game.type) {
+                            GameType.RUMMY -> {
+                                // Rummy-Buttons
+                            }
+
+                            GameType.SIXTY_SIX -> {
+                                // SixtySix-Buttons
+                            }
+                            
+                            GameType.PIRATES,                                                     
+                            GameType.TRICK_BIDDING -> {
+                                 // Wizard-Buttons
+                                IconButton(
+                                    onClick = viewModel::lockBids                                    
+                                ) {
+                                    Icon(
+                                        imageVector = if (current.bidsLocked) {
+                                            Icons.Default.Lock
+                                        } else {
+                                            Icons.Default.LockOpen
+                                        },
+                                        contentDescription = stringResource(
+                                            if (current.bidsLocked) R.string.unlock_bids
+                                            else R.string.lock_bids
+                                        ),
+                                    )
+                                }
+                            }
+                            
+                            GameType.PASCH -> {
+                                // Pasch-Buttons
+                            }
+
+                            GameType.FREE -> {
+                                // Free Game-Buttons
+                            }
+                        }
+
+                        // Spielübergreifende Aktion(en)
+                        if (game.players.size > 1 && game.rules.optionBoolean("hasDealer")) {
+                            IconButton(onClick = viewModel::nextDealer) {
+                                Icon(
+                                    Icons.Default.SkipNext,
+                                    contentDescription = stringResource(R.string.next_dealer)
+                                )
+                            }
+                        }
+                        
+                        IconButton(onClick = viewModel::clearFields) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.clear)
+                            )
                         }
                     }
-                },
+                }
             )
         },
     ) { padding ->
@@ -163,13 +244,14 @@ fun SheetScreen(
 
     val target = editing
     if (current != null && target != null) {
-        val rules = rulesFor(current.type)
+        val rules = current.rules
         EditDialog(
             rules = rules,
             row = target.first,
             title = "${current.players[target.second]} – ${rowLabel(rules, target.first)}",
             entries = current.entries,
             player = target.second,
+            bidsLocked = current.bidsLocked,
             onDismiss = { editing = null },
             onSave = { values ->
                 viewModel.saveCell(target.first, target.second, values)
@@ -195,11 +277,26 @@ private fun SheetTable(
     onCellClick: (row: Int, player: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rules = remember(state.type) { rulesFor(state.type) }
+    val rules = state.rules
     val playerCount = state.players.size
     val rowCount = rules.rowCount(playerCount, state.entries)
+    
+    val rows = (0 until rowCount).filter { row ->
+        when (rules.paschCategory(row)) {
+            PaschCategory.EXTRA_BONUS ->
+                rules.optionBoolean("showExtraBonus")
+
+            PaschCategory.ONE_PAIR,
+            PaschCategory.TWO_PAIR ->
+                rules.optionBoolean("yatzyRules")
+
+            else -> true
+        }
+    }
+    
+    
     val totals = List(playerCount) { rules.total(it, playerCount, state.entries) }
-    val winners = leaders(totals, rules.lowestWins, hasEntries = !state.entries.isEmpty)
+    val winners = leaders(totals, rules.optionBoolean("lowestWins"), hasEntries = !state.entries.isEmpty)
     
     val subtotalRows = if (state.type == GameType.PASCH) {
         (PaschCategory.ONES.ordinal..PaschCategory.SIXES.ordinal).toList()
@@ -213,7 +310,8 @@ private fun SheetTable(
             Column(Modifier.width(contentWidth).fillMaxHeight()) {
                 HeaderRow(state)
                 LazyColumn(Modifier.weight(1f)) {
-                    items(rowCount) { row ->
+                   items(rows.size) { index ->
+                        val row = rows[index]
 
                         // Zusätzliche Zwischensumme vor UPPER_BONUS
                         if (
@@ -316,7 +414,7 @@ private fun HeaderRow(state: SheetUiState) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (index == state.dealerIndex && state.players.size > 1) {
+                if (index == state.dealerIndex && state.players.size > 1 && state.rules.optionBoolean("hasDealer")) {
                     Box(
                         modifier = Modifier
                             .padding(start = 4.dp)
@@ -430,7 +528,20 @@ private fun TotalsRow(rules: GameRules, totals: List<Int>, winners: Set<Int>) {
         LabelCell(stringResource(R.string.total), bold = true)
         totals.forEachIndexed { index, total ->
             val isLeader = index in winners
-            val reached = rules.targetScore?.let { total >= it } == true
+            
+            val targetScore = rules.optionInt("targetScore") ?: -1
+            val startValue = rules.optionInt("startValue") ?: -1
+
+            val reached = if (targetScore >= 0) {
+                if (startValue > targetScore) {
+                    total <= targetScore
+                } else {
+                    total >= targetScore
+                }
+            } else {
+                false
+            }            
+                        
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -473,6 +584,7 @@ private fun EditDialog(
     title: String,
     entries: Entries,
     player: Int,
+    bidsLocked: Boolean,
     onDismiss: () -> Unit,
     onSave: (Map<Int, Int?>) -> Unit,
 ) {
@@ -490,8 +602,8 @@ private fun EditDialog(
         if (text.isEmpty()) {
             true
         } else {
-            val value = text.toIntOrNull()
-            val min = if (rules.allowNegative(field)) Int.MIN_VALUE else 0
+            val value = text.toIntOrNull()            
+            val min = if (rules.optionBoolean("allowNegative")) Int.MIN_VALUE else 0
             val max = rules.maxValue(row, field) ?: Int.MAX_VALUE
             value != null && value in min..max && rules.isValid(row, value)
         }
@@ -507,7 +619,7 @@ private fun EditDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 rules.fields.forEachIndexed { field, kind ->
-                    val allowNegative = rules.allowNegative(field)
+                    val allowNegative = rules.optionBoolean("allowNegative")
                     val max = rules.maxValue(row, field)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
@@ -515,7 +627,7 @@ private fun EditDialog(
                             onValueChange = { texts[field] = sanitize(it, allowNegative) },
                             label = { Text(stringResource(kind.labelRes())) },
                             singleLine = true,
-                            readOnly = rules.fieldType(row) == FieldType.SPECIAL,
+                            readOnly = rules.fieldType(row) == FieldType.SPECIAL || (kind == FieldKind.BID && bidsLocked),
                             isError = !valid[field],                                
                             supportingText = if (!valid[field] && max != null) {
                                 { Text(stringResource(R.string.out_of_range, if (allowNegative) Int.MIN_VALUE else 0, max)) }

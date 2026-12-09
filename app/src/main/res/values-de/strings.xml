@@ -23,9 +23,19 @@
     <string name="saved_names">Gespeicherte Namen</string>
     <string name="forget_name">Namen vergessen</string>
     <string name="selected_players">Spieler (%1$d/%2$d)</string>
+    <string name="available_options">Regel Optionen</string>
     <string name="min_players_hint">Mindestens %1$d Spieler nötig.</string>
     <string name="delete_game_title">Spiel löschen?</string>
     <string name="delete_game_message">Das Spiel und alle Punkte werden entfernt.</string>
+    <string name="unlock_bids">Ansagefeld freigeben</string>
+    <string name="lock_bids">Ansagefeld sperren</string>
+
+    <string name="option_lowestWins">Niedrigste gewinnt</string>
+    <string name="option_yatzyRules">Yatzy Regeln</string>    
+    <string name="option_startValue">Startwert</string>
+    <string name="option_targetScore">Gewinn Punktzahl</string>
+    <string name="option_showExtraBonus">Extra Bonus</string>  
+    <string name="option_hasDealer">Geber anzeigen</string>    
 
     <string name="game_rummy">Rommé</string>
     <string name="game_sixty_six">Sechsundsechzig</string>
@@ -47,6 +57,8 @@
     <string name="invalid">Ungültiger Wert</string>
     <string name="subtotal">Zwischensumme</string>
 
+    <string name="trickbid_lock">Lock Bids</string>
+
     <string name="pasch_ones">Einser</string>
     <string name="pasch_twos">Zweier</string>
     <string name="pasch_threes">Dreier</string>
@@ -54,6 +66,8 @@
     <string name="pasch_fives">Fünfer</string>
     <string name="pasch_sixes">Sechser</string>    
     <string name="pasch_upper_bonus">Bonus (ab 63)</string>
+    <string name="pasch_one_pair">Ein Paar</string>
+    <string name="pasch_two_pair">Zwei Paare</string>
     <string name="pasch_three_kind">Dreierpasch</string>
     <string name="pasch_four_kind">Viererpasch</string>
     <string name="pasch_full_house">Full House</string>

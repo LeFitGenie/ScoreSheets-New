@@ -11,6 +11,7 @@ const val PLAYER_SEPARATOR = "\n"
 data class SessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val gameType: String,
+    val options: String = "{}",
     /** Spielernamen in Reihenfolge, getrennt durch [PLAYER_SEPARATOR]. */
     val players: String,
     val dealerIndex: Int,

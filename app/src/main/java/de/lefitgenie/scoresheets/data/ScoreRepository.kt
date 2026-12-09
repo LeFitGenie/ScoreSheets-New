@@ -2,9 +2,16 @@ package de.lefitgenie.scoresheets.data
 
 import de.lefitgenie.scoresheets.game.Cell
 import de.lefitgenie.scoresheets.game.Entries
+import de.lefitgenie.scoresheets.game.BaseGameRules
 import de.lefitgenie.scoresheets.game.GameType
+import de.lefitgenie.scoresheets.game.rulesFor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+
+data class LoadedGame(
+    val session: SessionEntity,
+    val rules: BaseGameRules
+)
 
 class ScoreRepository(private val dao: ScoreDao) {
     val sessions: Flow<List<SessionEntity>> = dao.observeSessions()
@@ -18,11 +25,25 @@ class ScoreRepository(private val dao: ScoreDao) {
         Entries(list.associate { Cell(it.rowIndex, it.fieldIndex, it.playerIndex) to it.amount })
     }
 
-    suspend fun createSession(type: GameType, players: List<String>): Long {
+    fun game(id: Long): Flow<LoadedGame?> =
+    dao.observeSession(id).map { session ->
+        session?.let {
+            val rules = rulesFor(GameType.fromId(it.gameType))
+            rules.updateOptions(deserializeOptions(it.options))
+
+            LoadedGame(
+                session = it,
+                rules = rules
+            )
+        }
+    }
+    
+    suspend fun createSession(rules: BaseGameRules, players: List<String>): Long {
         val now = System.currentTimeMillis()
         val id = dao.insertSession(
             SessionEntity(
-                gameType = type.id,
+                gameType = rules.type.id,
+                options = serializeOptions(rules),
                 players = players.joinToString(PLAYER_SEPARATOR),
                 dealerIndex = 0,
                 createdAt = now,

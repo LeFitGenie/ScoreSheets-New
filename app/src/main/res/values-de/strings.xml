@@ -27,6 +27,8 @@
     <string name="min_players_hint">Mindestens %1$d Spieler nötig.</string>
     <string name="delete_game_title">Spiel löschen?</string>
     <string name="delete_game_message">Das Spiel und alle Punkte werden entfernt.</string>
+    <string name="unlock_bids">Ansagefeld freigeben</string>
+    <string name="lock_bids">Ansagefeld sperren</string>
 
     <string name="option_lowestWins">Niedrigste gewinnt</string>
     <string name="option_yatzyRules">Yatzy Regeln</string>    

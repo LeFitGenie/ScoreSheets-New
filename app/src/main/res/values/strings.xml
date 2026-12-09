@@ -27,6 +27,8 @@
     <string name="min_players_hint">At least %1$d players are needed.</string>
     <string name="delete_game_title">Delete game?</string>
     <string name="delete_game_message">This game and all its scores will be removed.</string>
+    <string name="unlock_bids">Unlock Bidding Dialog</string>
+    <string name="lock_bids">Lock Bidding Dialog</string>
 
     <string name="option_lowestWins">Lowest Score Wins</string>
     <string name="option_yatzyRules">Yatzy Rules</string>

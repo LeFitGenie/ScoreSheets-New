@@ -33,6 +33,7 @@
     <string name="option_startValue">Start Value</string>
     <string name="option_targetScore">Target Score</string>
     <string name="option_showExtraBonus">Extra Bonus</string>    
+    <string name="option_hasDealer">Show Dealer</string>    
     
     <string name="game_rummy">Rummy</string>
     <string name="game_sixty_six">Sixty-Six</string>

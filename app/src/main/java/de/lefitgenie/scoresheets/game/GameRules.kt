@@ -38,7 +38,7 @@ interface GameRules {
     fun optionBoolean(name: String, default: Boolean = false): Boolean =
         option(name) as? Boolean ?: default
 
-    fun optionInt(name: String, default: Int = 0): Int =
+    fun optionInt(name: String, default: Int = -1): Int =
         option(name) as? Int ?: default
 
     fun optionString(name: String, default: String = ""): String =
@@ -85,7 +85,8 @@ abstract class BaseGameRules : GameRules {
 
     private val defaultOptions = listOf(
         GameOption("lowestWins", false),
-        GameOption("allowNegative", false)
+        GameOption("allowNegative", false),
+        GameOption("hasDealer", true),
     )
 
     private var configuredOptions: List<GameOption>? = null
@@ -119,7 +120,7 @@ abstract class OpenEndedRules(override val type: GameType) : BaseGameRules() {
 
 class RummyRules : OpenEndedRules(GameType.RUMMY) {    
     override val additionalOptions = listOf(        
-        GameOption("lowestWins", true)
+        GameOption("lowestWins", true)        
     )
 }
 
@@ -134,6 +135,7 @@ class SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
 
 class FreeRules : OpenEndedRules(GameType.FREE) {   
     override val additionalOptions = listOf(        
+        GameOption("hasDealer", true, false),
         GameOption("lowestWins", false, false),
         GameOption("startValue", 0, false),
         GameOption("targetScore", 100, false)
@@ -202,6 +204,7 @@ class PaschRules : BaseGameRules() {
     override val additionalOptions = listOf(        
         GameOption("showExtraBonus", false, false),        
         GameOption("yatzyRules", false, false),        
+        GameOption("hasDealer", false)                         
     ) 
 
     private val upperRows = 0..5

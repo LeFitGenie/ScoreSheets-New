@@ -90,6 +90,7 @@ data class SheetUiState(
     val rules: BaseGameRules,
     val players: List<String>,
     val dealerIndex: Int,
+    val bidsLocked: Boolean = false,
     val entries: Entries,
 )
 
@@ -136,7 +137,9 @@ class SheetViewModel(
     }
     
     fun lockBids() {
-        val current = state.value ?: return        
+        _uiState.update { state ->
+            state.copy(bidsLocked = !state.bidsLocked)
+        }
     }
 }
 
@@ -176,9 +179,16 @@ fun SheetScreen(
                             
                             GameType.PIRATES -> {
                                 // Pirates-Buttons
+                                IconButton(onClick = viewModel::lockBids) {
+                                    Icon(
+                                        imageVector = Icons.Default.DoneAll,
+                                        contentDescription = stringResource(R.string.trickbid_lock)
+                                    )
+                                }                                
                             }
                                                                                     
                             GameType.TRICK_BIDDING -> {
+                                 // Wizard-Buttons
                                 IconButton(onClick = viewModel::lockBids) {
                                     Icon(
                                         imageVector = Icons.Default.DoneAll,
@@ -197,7 +207,7 @@ fun SheetScreen(
                         }
 
                         // Spielübergreifende Aktion(en)
-                        if (game.players.size > 1 && game.type != GameType.PASCH) {
+                        if (game.players.size > 1 && game.optionBoolean("hasDealer")) {
                             IconButton(onClick = viewModel::nextDealer) {
                                 Icon(
                                     Icons.Default.SkipNext,
@@ -235,6 +245,7 @@ fun SheetScreen(
             title = "${current.players[target.second]} – ${rowLabel(rules, target.first)}",
             entries = current.entries,
             player = target.second,
+            bidsLocked = current.bidsLocked,
             onDismiss = { editing = null },
             onSave = { values ->
                 viewModel.saveCell(target.first, target.second, values)
@@ -397,7 +408,7 @@ private fun HeaderRow(state: SheetUiState) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (index == state.dealerIndex && state.players.size > 1 && state.type != GameType.PASCH) {
+                if (index == state.dealerIndex && state.players.size > 1 && state.optionBoolen("hasDealer")) {
                     Box(
                         modifier = Modifier
                             .padding(start = 4.dp)
@@ -511,7 +522,20 @@ private fun TotalsRow(rules: GameRules, totals: List<Int>, winners: Set<Int>) {
         LabelCell(stringResource(R.string.total), bold = true)
         totals.forEachIndexed { index, total ->
             val isLeader = index in winners
-            val reached = rules.optionInt("targetScore")?.let { total >= it } == true
+            
+            val targetScore = rules.optionInt("targetScore") ?: -1
+            val startValue = rules.optionInt("startValue") ?: -1
+
+            val reached = if (targetScore >= 0) {
+                if (startValue > targetScore) {
+                    total <= targetScore
+                } else {
+                    total >= targetScore
+                }
+            } else {
+                false
+            }            
+                        
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -554,6 +578,7 @@ private fun EditDialog(
     title: String,
     entries: Entries,
     player: Int,
+    bidsLocked: Boolean,
     onDismiss: () -> Unit,
     onSave: (Map<Int, Int?>) -> Unit,
 ) {
@@ -596,7 +621,7 @@ private fun EditDialog(
                             onValueChange = { texts[field] = sanitize(it, allowNegative) },
                             label = { Text(stringResource(kind.labelRes())) },
                             singleLine = true,
-                            readOnly = rules.fieldType(row) == FieldType.SPECIAL,
+                            readOnly = rules.fieldType(row) == FieldType.SPECIAL || (kind == FieldKind.BID && bidsLocked),
                             isError = !valid[field],                                
                             supportingText = if (!valid[field] && max != null) {
                                 { Text(stringResource(R.string.out_of_range, if (allowNegative) Int.MIN_VALUE else 0, max)) }

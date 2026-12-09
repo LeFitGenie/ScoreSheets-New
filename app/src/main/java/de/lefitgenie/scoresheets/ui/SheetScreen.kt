@@ -77,10 +77,13 @@ import de.lefitgenie.scoresheets.game.GameOption
 import de.lefitgenie.scoresheets.game.PaschCategory
 import de.lefitgenie.scoresheets.game.GameType
 import de.lefitgenie.scoresheets.game.FieldType
+import de.lefitgenie.scoresheets.game.FieldKind
 import de.lefitgenie.scoresheets.game.leaders
 import de.lefitgenie.scoresheets.game.rulesFor
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -100,17 +103,20 @@ class SheetViewModel(
 ) : AndroidViewModel(application) {
     private val repository = getApplication<ScoreSheetsApp>().repository
     private val sessionId: Long = checkNotNull(savedStateHandle["sessionId"])
+    private val _bidsLocked = MutableStateFlow(false)
 
     val state: StateFlow<SheetUiState?> =
         combine(
             repository.game(sessionId),
-            repository.entries(sessionId)
-        ) { game, entries ->
+            repository.entries(sessionId),
+            _bidsLocked
+        ) { game, entries, bidsLocked ->
             game?.let {
                 SheetUiState(
                     type = it.rules.type,
                     rules = it.rules,
                     players = it.session.playerNames,
+                    bidsLocked = bidsLocked,
                     dealerIndex = it.session.dealerIndex,
                     entries = entries
                 )
@@ -137,9 +143,7 @@ class SheetViewModel(
     }
     
     fun lockBids() {
-        _uiState.update { state ->
-            state.copy(bidsLocked = !state.bidsLocked)
-        }
+        _bidsLocked.update { !it }
     }
 }
 
@@ -177,22 +181,23 @@ fun SheetScreen(
                                 // SixtySix-Buttons
                             }
                             
-                            GameType.PIRATES -> {
-                                // Pirates-Buttons
-                                IconButton(onClick = viewModel::lockBids) {
-                                    Icon(
-                                        imageVector = Icons.Default.DoneAll,
-                                        contentDescription = stringResource(R.string.trickbid_lock)
-                                    )
-                                }                                
-                            }
-                                                                                    
+                            GameType.PIRATES,                                                     
                             GameType.TRICK_BIDDING -> {
                                  // Wizard-Buttons
-                                IconButton(onClick = viewModel::lockBids) {
+                                IconButton(
+                                    onClick = viewModel::lockBids,
+                                    enabled = allPlayersHaveBid,
+                                ) {
                                     Icon(
-                                        imageVector = Icons.Default.DoneAll,
-                                        contentDescription = stringResource(R.string.trickbid_lock)
+                                        imageVector = if (current.bidsLocked) {
+                                            Icons.Default.Lock
+                                        } else {
+                                            Icons.Default.LockOpen
+                                        },
+                                        contentDescription = stringResource(
+                                            if (current.bidsLocked) R.string.unlock_bids
+                                            else R.string.lock_bids
+                                        ),
                                     )
                                 }
                             }
@@ -207,7 +212,7 @@ fun SheetScreen(
                         }
 
                         // Spielübergreifende Aktion(en)
-                        if (game.players.size > 1 && game.optionBoolean("hasDealer")) {
+                        if (game.players.size > 1 && game.rules.optionBoolean("hasDealer")) {
                             IconButton(onClick = viewModel::nextDealer) {
                                 Icon(
                                     Icons.Default.SkipNext,
@@ -408,7 +413,7 @@ private fun HeaderRow(state: SheetUiState) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (index == state.dealerIndex && state.players.size > 1 && state.optionBoolen("hasDealer")) {
+                if (index == state.dealerIndex && state.players.size > 1 && state.rules.optionBoolean("hasDealer")) {
                     Box(
                         modifier = Modifier
                             .padding(start = 4.dp)

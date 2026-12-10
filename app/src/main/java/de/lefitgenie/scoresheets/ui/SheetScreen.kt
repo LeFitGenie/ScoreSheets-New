@@ -452,23 +452,28 @@ private fun RowScope.ScoreCell(
 ) {
     val score = rules.rowScore(row, player, playerCount, entries)
     val detail = cellDetail(rules, row, player, entries)
+    val success = rules.fields.indexOf(FieldKind.SUCCESS).takeIf { it >= 0 }?.let { entries[row, it, player] == 1 } == true
     val fieldType = rules.fieldType(row)
 
-    Box(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .border(CellBorder())
-            .then(
-                if (fieldType != FieldType.READONLY)
-                    Modifier.clickable(onClick = onClick)
-                else
-                    Modifier.background(
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(
+                    if (success) Color(0xFFE2F2E5)
+                    else if (fieldType == FieldType.READONLY)
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                    )
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
+                    else Color.Transparent
+                )
+                .border(CellBorder())
+                .then(
+                    if (fieldType != FieldType.READONLY)
+                        Modifier.clickable(onClick = onClick)
+                    else
+                        Modifier
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (detail != null) {
                 Text(
@@ -518,11 +523,22 @@ private fun RowScope.SumCell(value: Int) {
 /** Kleine Zusatzzeile bei Spielen mit mehreren Feldern, z. B. "2/1" für Ansage und Stiche. */
 private fun cellDetail(rules: GameRules, row: Int, player: Int, entries: Entries): String? {
     if (rules.fields.count {it != FieldKind.SUCCESS} < 2) return null
+    
+    fun valueOf(kind: FieldKind): Int? {
+        val index = rules.fields.indexOf(kind)
+        return index.takeIf { it >= 0 }
+            ?.let { entries[row, it, player] }
+    }
+    
     val first = entries[row, 0, player]
     val second = entries[row, 1, player]
-    val bonus = if (rules.fields.size > 2) entries[row, 2, player] else null
+    
+    val bonus = valueOf(FieldKind.BONUS)
+    
     if (first == null && second == null && bonus == null) return null
+    
     val main = "${first ?: "–"}/${second ?: "–"}"
+    
     return if (bonus != null && bonus != 0) "$main +$bonus" else main
 }
 
@@ -630,10 +646,16 @@ private fun EditDialog(
                         
                         when (kind) {
                             FieldKind.SUCCESS -> {
+                                Text(
+                                    text = { Text(stringResource(kind.labelRes())) },
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 14.sp,
+                                )
+                                
                                 Checkbox(
                                     checked = texts[field].toBoolean(),
                                     onCheckedChange = {
-                                        texts[field] = it.toString()
+                                        texts[field] = if (it) 1 else 0
                                     },
                                 )
                             }

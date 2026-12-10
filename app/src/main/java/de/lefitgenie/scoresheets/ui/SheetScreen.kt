@@ -647,7 +647,7 @@ private fun EditDialog(
                         when (kind) {
                             FieldKind.SUCCESS -> {
                                 Text(
-                                    text = { Text(stringResource(kind.labelRes())) },
+                                    text = stringResource(kind.labelRes()),
                                     modifier = Modifier.weight(1f),
                                     fontSize = 14.sp,
                                 )
@@ -655,7 +655,7 @@ private fun EditDialog(
                                 Checkbox(
                                     checked = texts[field].toBoolean(),
                                     onCheckedChange = {
-                                        texts[field] = if (it) 1 else 0
+                                        texts[field] = if (it) "1" else "0"
                                     },
                                 )
                             }

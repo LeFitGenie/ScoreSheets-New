@@ -4,7 +4,7 @@ import de.lefitgenie.scoresheets.game.GameOption
 import kotlin.math.abs
 
 /** Art eines Eingabefelds; die Oberfläche ordnet jedem Eintrag eine Beschriftung zu. */
-enum class FieldKind { SCORE, BID, TRICKS, BONUS, COUNT }
+enum class FieldKind { SCORE, BID, TRICKS, BONUS, COUNT, SUCCESS }
 
 /** Zeilen des Pasch-Blocks, in der Reihenfolge wie auf dem Papierblock. */
 enum class PaschCategory {
@@ -140,6 +140,14 @@ class FreeRules : OpenEndedRules(GameType.FREE) {
         GameOption("startValue", 0, false),
         GameOption("targetScore", 100, false)
     ) 
+}
+
+class PhaseTenRules:  OpenEndedRules(GameType.PHASE_TEN) {     
+    override val fields: List<FieldKind> = listOf(FieldKind.SCORE, FieldKind.SUCCESS)
+    
+    override val additionalOptions = listOf(        
+        GameOption("lowestWins", true)        
+    )
 }
 
 /**
@@ -281,6 +289,7 @@ fun rulesFor(type: GameType): BaseGameRules = when (type) {
     GameType.PIRATES -> PiratesRules()
     GameType.TRICK_BIDDING -> TrickBiddingRules()
     GameType.PASCH -> PaschRules()
+    GameType.PHASE_TEN -> PhaseTenRules()
     GameType.FREE -> FreeRules()
 }
 

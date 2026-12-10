@@ -38,6 +38,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -207,6 +208,10 @@ fun SheetScreen(
                                 // Pasch-Buttons
                             }
 
+                            GameType.PHASE_TEN -> {
+                                // Pasch-Buttons
+                            }
+                            
                             GameType.FREE -> {
                                 // Free Game-Buttons
                             }
@@ -388,7 +393,31 @@ private fun CellBorder(): BorderStroke = BorderStroke(0.5.dp, MaterialTheme.colo
 @Composable
 private fun HeaderRow(state: SheetUiState) {
     val dealerDescription = stringResource(R.string.dealer)
-    Row(Modifier.fillMaxWidth().height(RowHeight)) {
+
+    val headerHeight = if (state.type == GameType.PHASE_TEN) {
+        56.dp
+    } else {
+        RowHeight
+    }
+
+    val successField = state.rules.fields.indexOf(FieldKind.SUCCESS)
+    val rowCount = state.rules.rowCount(state.players.size, state.entries)
+
+    val successCounts = state.players.indices.map { player ->
+        if (successField < 0) {
+            0
+        } else {
+            (0 until rowCount).count { row ->
+                (state.entries[row, successField, player] ?: 0) > 0
+            }
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(headerHeight)
+    ) {
         Box(
             modifier = Modifier
                 .width(LabelWidth)
@@ -396,6 +425,7 @@ private fun HeaderRow(state: SheetUiState) {
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(CellBorder()),
         )
+
         state.players.forEachIndexed { index, name ->
             Row(
                 modifier = Modifier
@@ -407,20 +437,43 @@ private fun HeaderRow(state: SheetUiState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Column(
                     modifier = Modifier.weight(1f, fill = false),
-                )
-                if (index == state.dealerIndex && state.players.size > 1 && state.rules.optionBoolean("hasDealer")) {
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+
+                    if (state.type == GameType.PHASE_TEN) {
+                        Text(
+                            text = "${stringResource(R.string.phase_counter)}: ${successCounts[index] + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                if (
+                    index == state.dealerIndex &&
+                    state.players.size > 1 &&
+                    state.rules.optionBoolean("hasDealer")
+                ) {
                     Box(
                         modifier = Modifier
                             .padding(start = 4.dp)
                             .size(18.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
-                            .semantics { contentDescription = dealerDescription },
+                            .background(
+                                MaterialTheme.colorScheme.primary,
+                                CircleShape
+                            )
+                            .semantics {
+                                contentDescription = dealerDescription
+                            },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -447,23 +500,28 @@ private fun RowScope.ScoreCell(
 ) {
     val score = rules.rowScore(row, player, playerCount, entries)
     val detail = cellDetail(rules, row, player, entries)
+    val success = rules.fields.indexOf(FieldKind.SUCCESS).takeIf { it >= 0 }?.let { entries[row, it, player] == 1 } == true
     val fieldType = rules.fieldType(row)
 
-    Box(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .border(CellBorder())
-            .then(
-                if (fieldType != FieldType.READONLY)
-                    Modifier.clickable(onClick = onClick)
-                else
-                    Modifier.background(
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(
+                    if (success) Color(0xFFE2F2E5)
+                    else if (fieldType == FieldType.READONLY)
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                    )
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
+                    else Color.Transparent
+                )
+                .border(CellBorder())
+                .then(
+                    if (fieldType != FieldType.READONLY)
+                        Modifier.clickable(onClick = onClick)
+                    else
+                        Modifier
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (detail != null) {
                 Text(
@@ -512,12 +570,23 @@ private fun RowScope.SumCell(value: Int) {
 
 /** Kleine Zusatzzeile bei Spielen mit mehreren Feldern, z. B. "2/1" für Ansage und Stiche. */
 private fun cellDetail(rules: GameRules, row: Int, player: Int, entries: Entries): String? {
-    if (rules.fields.size < 2) return null
+    if (rules.fields.count {it != FieldKind.SUCCESS} < 2) return null
+    
+    fun valueOf(kind: FieldKind): Int? {
+        val index = rules.fields.indexOf(kind)
+        return index.takeIf { it >= 0 }
+            ?.let { entries[row, it, player] }
+    }
+    
     val first = entries[row, 0, player]
     val second = entries[row, 1, player]
-    val bonus = if (rules.fields.size > 2) entries[row, 2, player] else null
+    
+    val bonus = valueOf(FieldKind.BONUS)
+    
     if (first == null && second == null && bonus == null) return null
+    
     val main = "${first ?: "–"}/${second ?: "–"}"
+    
     return if (bonus != null && bonus != 0) "$main +$bonus" else main
 }
 
@@ -622,29 +691,48 @@ private fun EditDialog(
                     val allowNegative = rules.optionBoolean("allowNegative")
                     val max = rules.maxValue(row, field)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = texts[field],
-                            onValueChange = { texts[field] = sanitize(it, allowNegative) },
-                            label = { Text(stringResource(kind.labelRes())) },
-                            singleLine = true,
-                            readOnly = rules.fieldType(row) == FieldType.SPECIAL || (kind == FieldKind.BID && bidsLocked),
-                            isError = !valid[field],                                
-                            supportingText = if (!valid[field] && max != null) {
-                                { Text(stringResource(R.string.out_of_range, if (allowNegative) Int.MIN_VALUE else 0, max)) }
-                            } else {
-                                null
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier
-                                .weight(1f)
-                                .then(if (field == 0) Modifier.focusRequester(focusRequester) else Modifier),
-                        )
-                        if (allowNegative) {
-                            TextButton(onClick = {
-                                val text = texts[field]
-                                texts[field] = if (text.startsWith("-")) text.drop(1) else "-$text"
-                            }) { Text("±") }
-                        }
+                        
+                        when (kind) {
+                            FieldKind.SUCCESS -> {
+                                Text(
+                                    text = stringResource(kind.labelRes()),
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 14.sp,
+                                )
+                                
+                                Checkbox(
+                                    checked = (texts[field].toIntOrNull() ?: 0) > 0,                                                                                
+                                    onCheckedChange = {
+                                        texts[field] = if (it) "1" else "0"
+                                    },
+                                )
+                            }
+                            else -> {
+                                OutlinedTextField(
+                                    value = texts[field],
+                                    onValueChange = { texts[field] = sanitize(it, allowNegative) },
+                                    label = { Text(stringResource(kind.labelRes())) },
+                                    singleLine = true,
+                                    readOnly = rules.fieldType(row) == FieldType.SPECIAL || (kind == FieldKind.BID && bidsLocked),
+                                    isError = !valid[field],                                
+                                    supportingText = if (!valid[field] && max != null) {
+                                        { Text(stringResource(R.string.out_of_range, if (allowNegative) Int.MIN_VALUE else 0, max)) }
+                                    } else {
+                                        null
+                                    },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .then(if (field == 0) Modifier.focusRequester(focusRequester) else Modifier),
+                                )
+                                if (allowNegative) {
+                                    TextButton(onClick = {
+                                        val text = texts[field]
+                                        texts[field] = if (text.startsWith("-")) text.drop(1) else "-$text"
+                                    }) { Text("±") }
+                                }
+                            }
+                        }                                                
                     }
                 }
                 if (rules.type == GameType.RUMMY) {

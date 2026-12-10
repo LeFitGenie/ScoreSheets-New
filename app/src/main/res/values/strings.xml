@@ -42,6 +42,7 @@
     <string name="game_pirates">Pirates</string>
     <string name="game_trick_bidding">Trick bidding</string>
     <string name="game_pasch">Dice (Pasch)</string>
+    <string name="game_phase_ten">Phase 10</string>
     <string name="game_free">Free points</string>
 
     <string name="field_points">Points</string>
@@ -49,6 +50,8 @@
     <string name="field_tricks">Tricks</string>
     <string name="field_bonus">Bonus</string>
     <string name="field_count">Count</string>
+    <string name="field_success">Done</string>
+
     <string name="toggle_sign">Toggle sign</string>
     <string name="double_score">Double</string>
     <string name="strike_out">Strike (0)</string>
@@ -58,6 +61,8 @@
     <string name="subtotal">SubTotal</string>
 
     <string name="trickbid_lock">Lock Bids</string>
+
+    <string name="phase_counter">Phase</string>
 
     <string name="pasch_ones">Ones</string>
     <string name="pasch_twos">Twos</string>

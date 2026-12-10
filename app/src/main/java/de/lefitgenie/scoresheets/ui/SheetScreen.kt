@@ -451,7 +451,7 @@ private fun HeaderRow(state: SheetUiState) {
 
                     if (state.type == GameType.PHASE_TEN) {
                         Text(
-                            text = "SUCCESS: ${successCounts[index]}",
+                            text = "${stringResource(R.string.phase_counter)}: ${successCounts[index] + 1}",
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                         )

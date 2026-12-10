@@ -393,7 +393,31 @@ private fun CellBorder(): BorderStroke = BorderStroke(0.5.dp, MaterialTheme.colo
 @Composable
 private fun HeaderRow(state: SheetUiState) {
     val dealerDescription = stringResource(R.string.dealer)
-    Row(Modifier.fillMaxWidth().height(RowHeight)) {
+
+    val headerHeight = if (state.type == GameType.PHASE_TEN) {
+        56.dp
+    } else {
+        RowHeight
+    }
+
+    val successField = state.rules.fields.indexOf(FieldKind.SUCCESS)
+    val rowCount = state.rules.rowCount(state.players.size, state.entries)
+
+    val successCounts = state.players.indices.map { player ->
+        if (successField < 0) {
+            0
+        } else {
+            (0 until rowCount).count { row ->
+                (state.entries[row, successField, player] ?: 0) > 0
+            }
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(headerHeight)
+    ) {
         Box(
             modifier = Modifier
                 .width(LabelWidth)
@@ -401,6 +425,7 @@ private fun HeaderRow(state: SheetUiState) {
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(CellBorder()),
         )
+
         state.players.forEachIndexed { index, name ->
             Row(
                 modifier = Modifier
@@ -412,20 +437,43 @@ private fun HeaderRow(state: SheetUiState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Column(
                     modifier = Modifier.weight(1f, fill = false),
-                )
-                if (index == state.dealerIndex && state.players.size > 1 && state.rules.optionBoolean("hasDealer")) {
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+
+                    if (state.type == GameType.PHASE_TEN) {
+                        Text(
+                            text = "SUCCESS: ${successCounts[index]}",
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                if (
+                    index == state.dealerIndex &&
+                    state.players.size > 1 &&
+                    state.rules.optionBoolean("hasDealer")
+                ) {
                     Box(
                         modifier = Modifier
                             .padding(start = 4.dp)
                             .size(18.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
-                            .semantics { contentDescription = dealerDescription },
+                            .background(
+                                MaterialTheme.colorScheme.primary,
+                                CircleShape
+                            )
+                            .semantics {
+                                contentDescription = dealerDescription
+                            },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -653,7 +701,7 @@ private fun EditDialog(
                                 )
                                 
                                 Checkbox(
-                                    checked = texts[field].toBoolean(),
+                                    checked = (texts[field].toIntOrNull() ?: 0) > 0,                                                                                
                                     onCheckedChange = {
                                         texts[field] = if (it) "1" else "0"
                                     },

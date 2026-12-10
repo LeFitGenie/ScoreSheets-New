@@ -142,8 +142,7 @@ class FreeRules : OpenEndedRules(GameType.FREE) {
     ) 
 }
 
-class PhaseTenRules: BaseGameRules() {
-    override val type: GameType = GameType.PHASETEN
+class PhaseTenRules:  OpenEndedRules(GameType.PHASE_TEN) {     
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE, FieldKind.SUCCESS)
     
     override val additionalOptions = listOf(        

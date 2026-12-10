@@ -50,6 +50,8 @@
     <string name="field_tricks">Stiche</string>
     <string name="field_bonus">Bonus</string>
     <string name="field_count">Anzahl</string>
+    <string name="field_success">Abgeschlossen</string>
+
     <string name="toggle_sign">Vorzeichen wechseln</string>
     <string name="double_score">Verdoppeln</string>
     <string name="strike_out">Streichen (0)</string>

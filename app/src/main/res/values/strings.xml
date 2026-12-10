@@ -50,6 +50,8 @@
     <string name="field_tricks">Tricks</string>
     <string name="field_bonus">Bonus</string>
     <string name="field_count">Count</string>
+    <string name="field_success">Done</string>
+
     <string name="toggle_sign">Toggle sign</string>
     <string name="double_score">Double</string>
     <string name="strike_out">Strike (0)</string>

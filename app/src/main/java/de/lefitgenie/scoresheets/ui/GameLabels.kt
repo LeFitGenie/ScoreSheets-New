@@ -13,6 +13,7 @@ fun FieldKind.labelRes(): Int = when (this) {
     FieldKind.TRICKS -> R.string.field_tricks
     FieldKind.BONUS -> R.string.field_bonus
     FieldKind.COUNT -> R.string.field_count
+    FieldKind.SUCCESS -> R.string.field_success
 }
 
 @StringRes

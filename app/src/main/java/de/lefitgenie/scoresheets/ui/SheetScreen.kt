@@ -207,6 +207,10 @@ fun SheetScreen(
                                 // Pasch-Buttons
                             }
 
+                            GameType.PHASE_TEN -> {
+                                // Pasch-Buttons
+                            }
+                            
                             GameType.FREE -> {
                                 // Free Game-Buttons
                             }

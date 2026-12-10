@@ -516,7 +516,7 @@ private fun RowScope.SumCell(value: Int) {
 
 /** Kleine Zusatzzeile bei Spielen mit mehreren Feldern, z. B. "2/1" für Ansage und Stiche. */
 private fun cellDetail(rules: GameRules, row: Int, player: Int, entries: Entries): String? {
-    if (rules.fields.size < 2) return null
+    if (rules.fields.count {it != FieldKind.SUCCESS} < 2) return null
     val first = entries[row, 0, player]
     val second = entries[row, 1, player]
     val bonus = if (rules.fields.size > 2) entries[row, 2, player] else null
@@ -626,29 +626,42 @@ private fun EditDialog(
                     val allowNegative = rules.optionBoolean("allowNegative")
                     val max = rules.maxValue(row, field)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = texts[field],
-                            onValueChange = { texts[field] = sanitize(it, allowNegative) },
-                            label = { Text(stringResource(kind.labelRes())) },
-                            singleLine = true,
-                            readOnly = rules.fieldType(row) == FieldType.SPECIAL || (kind == FieldKind.BID && bidsLocked),
-                            isError = !valid[field],                                
-                            supportingText = if (!valid[field] && max != null) {
-                                { Text(stringResource(R.string.out_of_range, if (allowNegative) Int.MIN_VALUE else 0, max)) }
-                            } else {
-                                null
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier
-                                .weight(1f)
-                                .then(if (field == 0) Modifier.focusRequester(focusRequester) else Modifier),
-                        )
-                        if (allowNegative) {
-                            TextButton(onClick = {
-                                val text = texts[field]
-                                texts[field] = if (text.startsWith("-")) text.drop(1) else "-$text"
-                            }) { Text("±") }
-                        }
+                        
+                        when (kind) {
+                            FieldKind.SUCCESS -> {
+                                Checkbox(
+                                    checked = texts[field].toBoolean(),
+                                    onCheckedChange = {
+                                        texts[field] = it.toString()
+                                    },
+                                )
+                            }
+                            else -> {
+                                OutlinedTextField(
+                                    value = texts[field],
+                                    onValueChange = { texts[field] = sanitize(it, allowNegative) },
+                                    label = { Text(stringResource(kind.labelRes())) },
+                                    singleLine = true,
+                                    readOnly = rules.fieldType(row) == FieldType.SPECIAL || (kind == FieldKind.BID && bidsLocked),
+                                    isError = !valid[field],                                
+                                    supportingText = if (!valid[field] && max != null) {
+                                        { Text(stringResource(R.string.out_of_range, if (allowNegative) Int.MIN_VALUE else 0, max)) }
+                                    } else {
+                                        null
+                                    },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .then(if (field == 0) Modifier.focusRequester(focusRequester) else Modifier),
+                                )
+                                if (allowNegative) {
+                                    TextButton(onClick = {
+                                        val text = texts[field]
+                                        texts[field] = if (text.startsWith("-")) text.drop(1) else "-$text"
+                                    }) { Text("±") }
+                                }
+                            }
+                        }                                                
                     }
                 }
                 if (rules.type == GameType.RUMMY) {

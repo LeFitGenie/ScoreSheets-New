@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Hintere Karte -->
+    <path
+        android:fillColor="#E8EEF5"
+        android:strokeColor="#263238"
+        android:strokeWidth="2.5"
+        android:pathData="M9,15 Q9,11 13,11 H37 Q41,11 41,15 V47 Q41,51 37,51 H13 Q9,51 9,47 Z"/>
+
+    <!-- Vordere Karte -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#263238"
+        android:strokeWidth="2.5"
+        android:pathData="M22,9 Q22,5 26,5 H50 Q54,5 54,9 V43 Q54,47 50,47 H26 Q22,47 22,43 Z"/>
+
+    <!-- Farbiges Symbol: Rot -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M38,15 C31,11 26,17 29,23 C31,27 36,29 40,31 C43,27 47,23 46,19 C45,14 40,13 38,15 Z"/>
+
+    <!-- Farbiges Symbol: Gelb -->
+    <path
+        android:fillColor="#FDD835"
+        android:pathData="M40,31 C46,27 49,30 47,35 C45,40 39,44 34,43 C29,42 27,37 30,33 C33,30 36,32 40,31 Z"/>
+
+    <!-- Farbiges Symbol: Blau -->
+    <path
+        android:fillColor="#1E88E5"
+        android:pathData="M29,23 C24,22 23,27 26,31 C28,34 31,34 34,33 C36,32 38,31 40,31 C36,29 31,27 29,23 Z"/>
+
+    <!-- Farbiges Symbol: Grün -->
+    <path
+        android:fillColor="#43A047"
+        android:pathData="M34,33 C29,34 27,38 30,42 C33,46 39,44 42,41 C39,40 36,37 34,33 Z"/>
+
+    <!-- Glanzkante -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,17 C31,17 30,20 32,23 C33,24 34,25 36,26 C33,22 33,20 34,17 Z"/>
+
+</vector>

@@ -42,6 +42,7 @@
     <string name="game_pirates">Pirates</string>
     <string name="game_trick_bidding">Trick bidding</string>
     <string name="game_pasch">Dice (Pasch)</string>
+    <string name="game_phase_ten">Phase 10</string>
     <string name="game_free">Free points</string>
 
     <string name="field_points">Points</string>

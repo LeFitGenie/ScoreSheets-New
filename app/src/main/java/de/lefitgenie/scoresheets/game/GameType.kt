@@ -39,6 +39,11 @@ enum class GameType(
         R.string.game_pasch,
         R.drawable.ic_dice
     ),
+    PHASE_TEN(
+        "phase_ten", 2, 6,
+        R.string.game_phase_ten,
+        R.drawable.ic_color_cards
+    ),    
     FREE(
         "free", 1, 8,
         R.string.game_free,

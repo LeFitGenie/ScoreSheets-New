@@ -329,7 +329,7 @@ private fun SheetTable(
                                     .fillMaxWidth()
                                     .height(rules.type.rowHeight)
                             ) {
-                                LabelCell(stringResource(R.string.subtotal))
+                                LabelCell(stringResource(R.string.subtotal),true)
 
                                 for (player in 0 until playerCount) {
                                     SumCell(

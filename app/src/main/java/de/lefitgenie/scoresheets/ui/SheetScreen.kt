@@ -94,6 +94,14 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 
+enum class BorderStyle {
+    NONE,
+    NORMAL,
+    BOLD,
+    DOUBLE,
+    DOUBLE_BOLD
+}
+
 data class SheetUiState(
     val rules: BaseGameRules,
     val players: List<String>,
@@ -368,79 +376,76 @@ private fun SheetTable(
 }
 
 @Composable
-private fun RowScope.LabelCell(text: String, bold: Boolean = false) {
-    Box(
-        modifier = Modifier
-            .width(LabelWidth)
-            .fillMaxHeight()
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .cellBorder(boldEnd = true)
-            .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
 private fun Modifier.cellBorder(
-    boldTop: Boolean = false,
-    boldBottom: Boolean = false,
-    boldStart: Boolean = false,
-    boldEnd: Boolean = false,
+    top: BorderStyle = BorderStyle.NORMAL,
+    bottom: BorderStyle = BorderStyle.NORMAL,
+    start: BorderStyle = BorderStyle.NORMAL,
+    end: BorderStyle = BorderStyle.NORMAL,
     boldStrokeWidth: Dp = 2.dp,
     regularStrokeWidth: Dp = 0.5.dp,
+    doubleLineGap: Dp = 2.dp,
     boldColor: Color = MaterialTheme.colorScheme.outline,
     regularColor: Color = MaterialTheme.colorScheme.outlineVariant
 ): Modifier = this.drawWithContent {
     drawContent()
 
     val boldPx = boldStrokeWidth.toPx()
-    val regPx = regularStrokeWidth.toPx()
+    val regularPx = regularStrokeWidth.toPx()
+    val gapPx = doubleLineGap.toPx()
 
-    // 1. Oben (Top)
-    val topWidth = if (boldTop) boldPx else regPx
-    drawLine(
-        color = if (boldTop) boldColor else regularColor,
-        start = Offset(0f, topWidth / 2f),
-        end = Offset(size.width, topWidth / 2f),
-        strokeWidth = topWidth
-    )
+    fun drawSide(
+        style: BorderStyle,
+        horizontal: Boolean,
+        atEnd: Boolean
+    ) {
+        if (style == BorderStyle.NONE) return
 
-    // 2. Unten (Bottom)
-    val bottomWidth = if (boldBottom) boldPx else regPx
-    drawLine(
-        color = if (boldBottom) boldColor else regularColor,
-        start = Offset(0f, size.height - bottomWidth / 2f),
-        end = Offset(size.width, size.height - bottomWidth / 2f),
-        strokeWidth = bottomWidth
-    )
+        val isBold = style == BorderStyle.BOLD ||
+                style == BorderStyle.DOUBLE_BOLD
 
-    // 3. Links (Start)
-    val startWidth = if (boldStart) boldPx else regPx
-    drawLine(
-        color = if (boldStart) boldColor else regularColor,
-        start = Offset(startWidth / 2f, 0f),
-        end = Offset(startWidth / 2f, size.height),
-        strokeWidth = startWidth
-    )
+        val isDouble = style == BorderStyle.DOUBLE ||
+                style == BorderStyle.DOUBLE_BOLD
 
-    // 4. Rechts (End)
-    val endWidth = if (boldEnd) boldPx else regPx
-    drawLine(
-        color = if (boldEnd) boldColor else regularColor,
-        start = Offset(size.width - endWidth / 2f, 0f),
-        end = Offset(size.width - endWidth / 2f, size.height),
-        strokeWidth = endWidth
-    )
+        val stroke = if (isBold) boldPx else regularPx
+        val color = if (isBold) boldColor else regularColor
+        val lineCount = if (isDouble) 2 else 1
+
+        val totalThickness = lineCount * stroke + (lineCount - 1) * gapPx
+
+        val offset = when {
+            horizontal && atEnd -> size.height - totalThickness / 2f
+            !horizontal && atEnd -> size.width - totalThickness / 2f
+            else -> totalThickness / 2f
+        }
+
+        repeat(lineCount) { index ->
+            val position = offset +
+                    index * (stroke + gapPx) -
+                    (lineCount - 1) * (stroke + gapPx) / 2f
+
+            if (horizontal) {
+                drawLine(
+                    color = color,
+                    start = Offset(0f, position),
+                    end = Offset(size.width, position),
+                    strokeWidth = stroke
+                )
+            } else {
+                drawLine(
+                    color = color,
+                    start = Offset(position, 0f),
+                    end = Offset(position, size.height),
+                    strokeWidth = stroke
+                )
+            }
+        }
+    }
+
+    drawSide(top, horizontal = true, atEnd = false)
+    drawSide(bottom, horizontal = true, atEnd = true)
+    drawSide(start, horizontal = false, atEnd = false)
+    drawSide(end, horizontal = false, atEnd = true)
 }
-
 
 @Composable
 private fun HeaderRow(state: SheetUiState) {
@@ -475,7 +480,7 @@ private fun HeaderRow(state: SheetUiState) {
                 .width(LabelWidth)
                 .fillMaxHeight()
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .cellBorder(boldBottom = true),
+                .cellBorder(bottom = BorderStyle.BOLD)
         )
 
         state.players.forEachIndexed { index, name ->
@@ -484,7 +489,7 @@ private fun HeaderRow(state: SheetUiState) {
                     .weight(1f)
                     .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .cellBorder(boldBottom = true)
+                    .cellBorder(bottom = BorderStyle.BOLD)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
@@ -538,6 +543,27 @@ private fun HeaderRow(state: SheetUiState) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RowScope.LabelCell(text: String, bold: Boolean = false) {
+    Box(
+        modifier = Modifier
+            .width(LabelWidth)
+            .fillMaxHeight()
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .cellBorder(end = BorderStyle.BOLD)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -606,7 +632,7 @@ private fun RowScope.SumCell(value: Int) {
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .cellBorder(boldTop = true)
+            .cellBorder(BorderStyle.BOLD)
             .background(
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
             ),
@@ -615,6 +641,7 @@ private fun RowScope.SumCell(value: Int) {
         Text(
             text = value.toString(),
             style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
     }
@@ -646,7 +673,25 @@ private fun cellDetail(rules: GameRules, row: Int, player: Int, entries: Entries
 private fun TotalsRow(rules: GameRules, totals: List<Int>, winners: Set<Int>) {
     val reachedDescription = stringResource(R.string.target_reached)
     Row(Modifier.fillMaxWidth().height(rules.type.rowHeight)) {
-        LabelCell(stringResource(R.string.total), bold = true)
+                                
+        Box(
+            modifier = Modifier
+                .width(LabelWidth)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .cellBorder(BorderStyle.DOUBLE_BOLD)
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = stringResource(R.string.total),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+                    
         totals.forEachIndexed { index, total ->
             val isLeader = index in winners
             
@@ -670,13 +715,13 @@ private fun TotalsRow(rules: GameRules, totals: List<Int>, winners: Set<Int>) {
                     .background(
                         if (isLeader) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                     )
-                    .cellBorder(boldTop = true),
+                    .cellBorder(BorderStyle.DOUBLE_BOLD),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = total.toString(),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
                     if (reached) {

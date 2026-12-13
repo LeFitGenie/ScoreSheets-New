@@ -13,42 +13,42 @@ enum class GameType(
     val id: String,
     val minPlayers: Int,
     val maxPlayers: Int,
-    rowHeight: Dp,
+    val rowHeight: Dp,
     @StringRes val titleRes: Int,
     @DrawableRes val iconRes: Int,
 ) {
     RUMMY(
-        "rummy", 2, 8,52.dp,
+        "rummy", 2, 8, 52.dp,
         R.string.game_rummy,
         R.drawable.ic_playing_cards
     ),
     SIXTY_SIX(
-        "sixty_six", 2, 4,52.dp,
+        "sixty_six", 2, 4, 52.dp,
         R.string.game_sixty_six,
         R.drawable.ic_playing_cards
     ),
     PIRATES(
-        "pirates", 2, 8,52.dp,
+        "pirates", 2, 8, 52.dp,
         R.string.game_pirates,
         R.drawable.ic_pirate
     ),
     TRICK_BIDDING(
-        "trick_bidding", 3, 6,52.dp,
+        "trick_bidding", 3, 6, 52.dp,
         R.string.game_trick_bidding,
         R.drawable.ic_wizard_hat
     ),
     PASCH(
-        "pasch", 1, 8,52.dp,
+        "pasch", 1, 8, 52.dp,
         R.string.game_pasch,
         R.drawable.ic_dice
     ),
     PHASE_TEN(
-        "phase_ten", 2, 6,52.dp,
+        "phase_ten", 2, 6, 52.dp,
         R.string.game_phase_ten,
         R.drawable.ic_color_cards
     ),    
     FREE(
-        "free", 1, 8,52.dp,
+        "free", 1, 8, 52.dp,
         R.string.game_free,
         R.drawable.ic_meeple
     );

@@ -92,6 +92,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
 
 data class SheetUiState(
     val rules: BaseGameRules,
@@ -483,7 +484,7 @@ private fun HeaderRow(state: SheetUiState) {
                     .weight(1f)
                     .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    ..cellBorder(boldBottom = true)
+                    .cellBorder(boldBottom = true)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,

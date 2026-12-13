@@ -90,6 +90,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 
 data class SheetUiState(
     val rules: BaseGameRules,
@@ -371,7 +373,7 @@ private fun RowScope.LabelCell(text: String, bold: Boolean = false) {
             .width(LabelWidth)
             .fillMaxHeight()
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(CellBorder())
+            .cellBorder(boldEnd = true)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -386,7 +388,58 @@ private fun RowScope.LabelCell(text: String, bold: Boolean = false) {
 }
 
 @Composable
-private fun CellBorder(): BorderStroke = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+private fun Modifier.cellBorder(
+    boldTop: Boolean = false,
+    boldBottom: Boolean = false,
+    boldStart: Boolean = false,
+    boldEnd: Boolean = false,
+    boldStrokeWidth: Dp = 2.dp,
+    regularStrokeWidth: Dp = 0.5.dp,
+    boldColor: Color = MaterialTheme.colorScheme.outline,
+    regularColor: Color = MaterialTheme.colorScheme.outlineVariant
+): Modifier = this.drawWithContent {
+    drawContent()
+
+    val boldPx = boldStrokeWidth.toPx()
+    val regPx = regularStrokeWidth.toPx()
+
+    // 1. Oben (Top)
+    val topWidth = if (boldTop) boldPx else regPx
+    drawLine(
+        color = if (boldTop) boldColor else regularColor,
+        start = Offset(0f, topWidth / 2f),
+        end = Offset(size.width, topWidth / 2f),
+        strokeWidth = topWidth
+    )
+
+    // 2. Unten (Bottom)
+    val bottomWidth = if (boldBottom) boldPx else regPx
+    drawLine(
+        color = if (boldBottom) boldColor else regularColor,
+        start = Offset(0f, size.height - bottomWidth / 2f),
+        end = Offset(size.width, size.height - bottomWidth / 2f),
+        strokeWidth = bottomWidth
+    )
+
+    // 3. Links (Start)
+    val startWidth = if (boldStart) boldPx else regPx
+    drawLine(
+        color = if (boldStart) boldColor else regularColor,
+        start = Offset(startWidth / 2f, 0f),
+        end = Offset(startWidth / 2f, size.height),
+        strokeWidth = startWidth
+    )
+
+    // 4. Rechts (End)
+    val endWidth = if (boldEnd) boldPx else regPx
+    drawLine(
+        color = if (boldEnd) boldColor else regularColor,
+        start = Offset(size.width - endWidth / 2f, 0f),
+        end = Offset(size.width - endWidth / 2f, size.height),
+        strokeWidth = endWidth
+    )
+}
+
 
 @Composable
 private fun HeaderRow(state: SheetUiState) {
@@ -421,7 +474,7 @@ private fun HeaderRow(state: SheetUiState) {
                 .width(LabelWidth)
                 .fillMaxHeight()
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(CellBorder()),
+                .cellBorder(boldBottom = true),
         )
 
         state.players.forEachIndexed { index, name ->
@@ -430,7 +483,7 @@ private fun HeaderRow(state: SheetUiState) {
                     .weight(1f)
                     .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(CellBorder())
+                    ..cellBorder(boldBottom = true)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
@@ -511,7 +564,7 @@ private fun RowScope.ScoreCell(
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                     else Color.Transparent
                 )
-                .border(CellBorder())
+                .cellBorder()
                 .then(
                     if (fieldType != FieldType.READONLY)
                         Modifier.clickable(onClick = onClick)
@@ -552,7 +605,7 @@ private fun RowScope.SumCell(value: Int) {
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .border(CellBorder())
+            .cellBorder(boldTop = true)
             .background(
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
             ),
@@ -616,7 +669,7 @@ private fun TotalsRow(rules: GameRules, totals: List<Int>, winners: Set<Int>) {
                     .background(
                         if (isLeader) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                     )
-                    .border(CellBorder()),
+                    .cellBorder(boldTop = true),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -2,6 +2,7 @@ package de.lefitgenie.scoresheets.game
 
 import de.lefitgenie.scoresheets.R
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 
@@ -12,7 +13,7 @@ enum class GameType(
     val id: String,
     val minPlayers: Int,
     val maxPlayers: Int,
-    rowHeight: dp,
+    rowHeight: Dp,
     @StringRes val titleRes: Int,
     @DrawableRes val iconRes: Int,
 ) {

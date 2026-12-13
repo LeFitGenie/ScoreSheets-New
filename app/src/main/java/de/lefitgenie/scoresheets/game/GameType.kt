@@ -12,7 +12,7 @@ enum class GameType(
     val id: String,
     val minPlayers: Int,
     val maxPlayers: Int,
-    rowHeight: Dp,
+    rowHeight: dp,
     @StringRes val titleRes: Int,
     @DrawableRes val iconRes: Int,
 ) {

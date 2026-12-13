@@ -1,6 +1,7 @@
 package de.lefitgenie.scoresheets.game
 
 import de.lefitgenie.scoresheets.R
+import androidx.compose.ui.unit.dp
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 
@@ -11,41 +12,42 @@ enum class GameType(
     val id: String,
     val minPlayers: Int,
     val maxPlayers: Int,
+    rowHeight: Dp,
     @StringRes val titleRes: Int,
     @DrawableRes val iconRes: Int,
 ) {
     RUMMY(
-        "rummy", 2, 8,
+        "rummy", 2, 8,52.dp,
         R.string.game_rummy,
         R.drawable.ic_playing_cards
     ),
     SIXTY_SIX(
-        "sixty_six", 2, 4,
+        "sixty_six", 2, 4,52.dp,
         R.string.game_sixty_six,
         R.drawable.ic_playing_cards
     ),
     PIRATES(
-        "pirates", 2, 8,
+        "pirates", 2, 8,52.dp,
         R.string.game_pirates,
         R.drawable.ic_pirate
     ),
     TRICK_BIDDING(
-        "trick_bidding", 3, 6,
+        "trick_bidding", 3, 6,52.dp,
         R.string.game_trick_bidding,
         R.drawable.ic_wizard_hat
     ),
     PASCH(
-        "pasch", 1, 8,
+        "pasch", 1, 8,52.dp,
         R.string.game_pasch,
         R.drawable.ic_dice
     ),
     PHASE_TEN(
-        "phase_ten", 2, 6,
+        "phase_ten", 2, 6,52.dp,
         R.string.game_phase_ten,
         R.drawable.ic_color_cards
     ),    
     FREE(
-        "free", 1, 8,
+        "free", 1, 8,52.dp,
         R.string.game_free,
         R.drawable.ic_meeple
     );

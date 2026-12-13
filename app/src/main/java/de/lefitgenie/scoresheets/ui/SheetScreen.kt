@@ -92,7 +92,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class SheetUiState(
-    val type: GameType,
     val rules: BaseGameRules,
     val players: List<String>,
     val dealerIndex: Int,
@@ -115,8 +114,7 @@ class SheetViewModel(
             _bidsLocked
         ) { game, entries, bidsLocked ->
             game?.let {
-                SheetUiState(
-                    type = it.rules.type,
+                SheetUiState(                    
                     rules = it.rules,
                     players = it.session.playerNames,
                     bidsLocked = bidsLocked,
@@ -152,7 +150,7 @@ class SheetViewModel(
 
 private val LabelWidth = 112.dp
 private val MinCellWidth = 88.dp
-private val RowHeight = 52.dp
+//private val RowHeight = 52.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -167,7 +165,7 @@ fun SheetScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(current?.let { stringResource(it.type.titleRes) }.orEmpty()) },
+                title = { Text(current?.let { stringResource(it.rules.type.titleRes) }.orEmpty()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -175,7 +173,7 @@ fun SheetScreen(
                 },
                 actions = {
                     current?.let { game ->
-                        when (game.type) {
+                        when (game.rules.type) {
                             GameType.RUMMY -> {
                                 // Rummy-Buttons
                             }
@@ -303,7 +301,7 @@ private fun SheetTable(
     val totals = List(playerCount) { rules.total(it, playerCount, state.entries) }
     val winners = leaders(totals, rules.optionBoolean("lowestWins"), hasEntries = !state.entries.isEmpty)
     
-    val subtotalRows = if (state.type == GameType.PASCH) {
+    val subtotalRows = if (rules.type == GameType.PASCH) {
         (PaschCategory.ONES.ordinal..PaschCategory.SIXES.ordinal).toList()
     } else {
         emptyList()
@@ -326,7 +324,7 @@ private fun SheetTable(
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(RowHeight)
+                                    .height(rules.type.rowHeight)
                             ) {
                                 LabelCell(stringResource(R.string.subtotal))
 
@@ -344,7 +342,7 @@ private fun SheetTable(
                         }
 
                         // Normale Spielzeile
-                        Row(Modifier.fillMaxWidth().height(RowHeight)) {
+                        Row(Modifier.fillMaxWidth().height(rules.type.rowHeight)) {
                             LabelCell(rowLabel(rules, row))
 
                             for (player in 0 until playerCount) {
@@ -394,10 +392,10 @@ private fun CellBorder(): BorderStroke = BorderStroke(0.5.dp, MaterialTheme.colo
 private fun HeaderRow(state: SheetUiState) {
     val dealerDescription = stringResource(R.string.dealer)
 
-    val headerHeight = if (state.type == GameType.PHASE_TEN) {
+    val headerHeight = if (state.rules.type == GameType.PHASE_TEN) {
         56.dp
     } else {
-        RowHeight
+        state.rules.type.rowHeight
     }
 
     val successField = state.rules.fields.indexOf(FieldKind.SUCCESS)
@@ -449,7 +447,7 @@ private fun HeaderRow(state: SheetUiState) {
                         overflow = TextOverflow.Ellipsis,
                     )
 
-                    if (state.type == GameType.PHASE_TEN) {
+                    if (state.rules.type == GameType.PHASE_TEN) {
                         Text(
                             text = "${stringResource(R.string.phase_counter)}: ${successCounts[index] + 1}",
                             style = MaterialTheme.typography.labelSmall,
@@ -593,7 +591,7 @@ private fun cellDetail(rules: GameRules, row: Int, player: Int, entries: Entries
 @Composable
 private fun TotalsRow(rules: GameRules, totals: List<Int>, winners: Set<Int>) {
     val reachedDescription = stringResource(R.string.target_reached)
-    Row(Modifier.fillMaxWidth().height(RowHeight)) {
+    Row(Modifier.fillMaxWidth().height(rules.type.rowHeight)) {
         LabelCell(stringResource(R.string.total), bold = true)
         totals.forEachIndexed { index, total ->
             val isLeader = index in winners

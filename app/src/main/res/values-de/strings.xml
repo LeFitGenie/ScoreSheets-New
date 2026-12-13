@@ -9,7 +9,7 @@
     <string name="next_dealer">Nächster Geber</string>
     <string name="dealer">Geber</string>
     <string name="round_n">Runde %1$d</string>
-    <string name="total">Summe</string>
+    <string name="total">Gesamt</string>
     <string name="target_reached">Ziel erreicht</string>
 
     <string name="save">Speichern</string>
@@ -58,7 +58,7 @@
     <string name="default_value">Default (%1d)</string>
     <string name="out_of_range">Erlaubter Bereich: %1$d bis %2$d</string>
     <string name="invalid">Ungültiger Wert</string>
-    <string name="subtotal">Zwischensumme</string>
+    <string name="subtotal">Summe</string>
 
     <string name="trickbid_lock">Lock Bids</string>
 

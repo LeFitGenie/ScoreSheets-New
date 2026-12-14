@@ -66,7 +66,7 @@ jobs:
 
               lines = [
                   '<?xml version="1.0" encoding="utf-8"?>',
-                  f'<vector xmlns:android="http://android.com" '
+                  f'<vector xmlns:android="http://schemas.android.com/apk/res/android" '
                   f'android:width="48dp" android:height="48dp" '
                   f'android:viewportWidth="{vw}" android:viewportHeight="{vh}">'
               ]
@@ -120,10 +120,12 @@ jobs:
               try:
                   check_tree = ET.parse(xml_path)
                   check_root = check_tree.getroot()
-                  if check_root.tag != "{http://android.com}vector" and check_root.tag != "vector":
+
+                  if check_root.tag != "{http://schemas.android.com/apk/res/android}vector" and check_root.tag != "vector":
                       errors.append(f"{xml_path}: Root-Tag ist nicht <vector>")
-                  if "http://android.com" not in open(xml_path, encoding="utf-8").read():
+                  if "http://schemas.android.com/apk/res/android" not in open(xml_path, encoding="utf-8").read():
                       errors.append(f"{xml_path}: Android-Namespace fehlt oder ist falsch")
+                                    
               except ET.ParseError as e:
                   errors.append(f"{xml_path}: Ungültiges XML ({e})")
 

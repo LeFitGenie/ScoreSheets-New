@@ -18,7 +18,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: convert SVGs to Vector Drawables 
+      - name: covert & test SVGs to Vector Drawables 
         run: |
           python3 - << 'EOF'
           import glob, os, re, sys, xml.etree.ElementTree as ET
@@ -26,6 +26,8 @@ jobs:
           src_dir = "assets/icons"
           out_dir = "app/src/main/res/drawable"
           os.makedirs(out_dir, exist_ok=True)
+
+          HEX_COLOR_RE = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 
           def parse_style(style_str):
               res = {}
@@ -35,12 +37,22 @@ jobs:
                       res[k.strip()] = v.strip()
               return res
 
+          def normalize_color(val):
+              if not val or val.lower() == "none":
+                  return None
+              val = val.strip()
+              if val.startswith("rgb(") and val.endswith(")"):
+                  nums = [int(float(x.strip())) for x in val[4:-1].split(",")]
+                  return f"#{nums[0]:02x}{nums[1]:02x}{nums[2]:02x}"
+              return val
+
           svg_files = sorted(glob.glob(os.path.join(src_dir, "*.svg")))
           if not svg_files:
               print(f"ℹ️ Keine SVG-Dateien in '{src_dir}' gefunden.")
               sys.exit(0)
 
-          converted_count = 0
+          errors = []
+          generated_files = []
 
           for svg_path in svg_files:
               name = os.path.splitext(os.path.basename(svg_path))[0].lower()
@@ -62,19 +74,30 @@ jobs:
               path_count = 0
               for el in root.iter():
                   if el.tag.endswith("path") and "d" in el.attrib:
+                      d = el.attrib["d"].strip()
+                      if not d:
+                          continue
+
                       style = parse_style(el.attrib.get("style", ""))
-                      fill = el.attrib.get("fill", style.get("fill", "#000000"))
-                      stroke = el.attrib.get("stroke", style.get("stroke", "none"))
+                      fill = normalize_color(el.attrib.get("fill", style.get("fill", "#000000")))
+                      stroke = normalize_color(el.attrib.get("stroke", style.get("stroke", "none")))
                       stroke_w = el.attrib.get("stroke-width", style.get("stroke-width"))
                       line_cap = el.attrib.get("stroke-linecap", style.get("stroke-linecap"))
 
-                      attrs = [f'android:pathData="{el.attrib["d"]}"']
-                      if fill and fill != "none":
+                      # Farbwerte prüfen (Android erlaubt nur Hex #RGB/#RRGGBB/#AARRGGBB oder @color/...)
+                      for label, col in (("fillColor", fill), ("strokeColor", stroke)):
+                          if col and not (HEX_COLOR_RE.match(col) or col.startswith("@")):
+                              errors.append(f"{svg_path}: Ungültige Farbe für {label}: '{col}'")
+
+                      attrs = [f'android:pathData="{d}"']
+                      if fill:
                           attrs.append(f'android:fillColor="{fill}"')
-                      if stroke and stroke != "none":
+                      if stroke:
                           attrs.append(f'android:strokeColor="{stroke}"')
-                      if stroke_w and stroke_w != "0":
-                          attrs.append(f'android:strokeWidth="{stroke_w}"')
+                      if stroke_w:
+                          clean_w = re.sub(r"[^0-9.]", "", str(stroke_w))
+                          if clean_w and float(clean_w) > 0:
+                              attrs.append(f'android:strokeWidth="{clean_w}"')
                       if line_cap in ("round", "square", "butt"):
                           attrs.append(f'android:strokeLineCap="{line_cap}"')
 
@@ -86,13 +109,39 @@ jobs:
                   f.write("\n".join(lines) + "\n")
 
               if path_count == 0:
-                  print(f"⚠️ {svg_path} -> {out_path} (0 Pfade gefunden – Objekt in Pfad umgewandelt?)")
+                  errors.append(f"{svg_path}: 0 Pfade gefunden (in Inkscape 'Objekt in Pfad umwandeln' vergessen?)")
               else:
-                  print(f"✅ {svg_path} -> {out_path} ({path_count} Pfade konvertiert)")
-              converted_count += 1
+                  print(f"✅ {svg_path} -> {out_path} ({path_count} Pfade)")
+              generated_files.append(out_path)
 
-          print(f"\n🎉 Fertig: {converted_count} SVG-Datei(en) erfolgreich in Vector Drawables umgewandelt.")
+          # Prüfroutine: Erzeugte XML-Dateien wieder einlesen und validieren
+          print("\n🔍 Starte XML-Prüfroutine...")
+          for xml_path in generated_files:
+              try:
+                  check_tree = ET.parse(xml_path)
+                  check_root = check_tree.getroot()
+                  if check_root.tag != "{http://android.com}vector" and check_root.tag != "vector":
+                      errors.append(f"{xml_path}: Root-Tag ist nicht <vector>")
+                  if "http://android.com" not in open(xml_path, encoding="utf-8").read():
+                      errors.append(f"{xml_path}: Android-Namespace fehlt oder ist falsch")
+              except ET.ParseError as e:
+                  errors.append(f"{xml_path}: Ungültiges XML ({e})")
+
+          if errors:
+              print("\n❌ Validierung fehlgeschlagen:")
+              for err in errors:
+                  print(f"  - {err}")
+              sys.exit(1)
+
+          print(f"🎉 Alle {len(generated_files)} Vector Drawables erfolgreich erzeugt und geprüft!")
           EOF
+
+      - name: Erzeugte Drawable-XMLs hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-drawables
+          path: app/src/main/res/drawable/*.xml
 
       - name: Unit-Tests
         run: ./gradlew testDebugUnitTest

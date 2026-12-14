@@ -18,6 +18,61 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: convert SVGs to Vector Drawables
+        run: |
+          python3 - << 'EOF'
+          import glob, os, re, xml.etree.ElementTree as ET
+
+          src_dir = "assets/icons"
+          out_dir = "app/src/main/res/drawable"
+          os.makedirs(out_dir, exist_ok=True)
+
+          def parse_style(style_str):
+              res = {}
+              for item in style_str.split(";"):
+                  if ":" in item:
+                      k, v = item.split(":", 1)
+                      res[k.strip()] = v.strip()
+              return res
+
+          for svg_path in glob.glob(os.path.join(src_dir, "*.svg")):
+              name = os.path.splitext(os.path.basename(svg_path))[0].lower()
+              name = re.sub(r"[^a-z0-9_]", "_", name)
+              
+              tree = ET.parse(svg_path)
+              root = tree.getroot()
+              vb = root.attrib.get("viewBox", "0 0 64 64").replace(",", " ").split()
+              vw, vh = (vb[2], vb[3]) if len(vb) == 4 else ("64", "64")
+
+              lines = [
+                  '<?xml version="1.0" encoding="utf-8"?>',
+                  f'<vector xmlns:android="http://android.com" '
+                  f'android:width="48dp" android:height="48dp" '
+                  f'android:viewportWidth="{vw}" android:viewportHeight="{vh}">'
+              ]
+
+              for el in root.iter():
+                  if el.tag.endswith("path") and "d" in el.attrib:
+                      style = parse_style(el.attrib.get("style", ""))
+                      fill = el.attrib.get("fill", style.get("fill", "#000000"))
+                      stroke = el.attrib.get("stroke", style.get("stroke", "none"))
+                      stroke_w = el.attrib.get("stroke-width", style.get("stroke-width"))
+
+                      attrs = [f'android:pathData="{el.attrib["d"]}"']
+                      if fill and fill != "none":
+                          attrs.append(f'android:fillColor="{fill}"')
+                      if stroke and stroke != "none":
+                          attrs.append(f'android:strokeColor="{stroke}"')
+                      if stroke_w and stroke_w != "0":
+                          attrs.append(f'android:strokeWidth="{stroke_w}"')
+
+                      lines.append(f'    <path {" ".join(attrs)} />')
+
+              lines.append("</vector>")
+              with open(os.path.join(out_dir, f"{name}.xml"), "w", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          EOF
+
       - name: Unit-Tests
         run: ./gradlew testDebugUnitTest
 

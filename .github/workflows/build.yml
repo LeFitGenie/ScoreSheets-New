@@ -18,10 +18,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: convert SVGs to Vector Drawables
+      - name: convert SVGs to Vector Drawables 
         run: |
           python3 - << 'EOF'
-          import glob, os, re, xml.etree.ElementTree as ET
+          import glob, os, re, sys, xml.etree.ElementTree as ET
 
           src_dir = "assets/icons"
           out_dir = "app/src/main/res/drawable"
@@ -35,10 +35,18 @@ jobs:
                       res[k.strip()] = v.strip()
               return res
 
-          for svg_path in glob.glob(os.path.join(src_dir, "*.svg")):
+          svg_files = sorted(glob.glob(os.path.join(src_dir, "*.svg")))
+          if not svg_files:
+              print(f"ℹ️ Keine SVG-Dateien in '{src_dir}' gefunden.")
+              sys.exit(0)
+
+          converted_count = 0
+
+          for svg_path in svg_files:
               name = os.path.splitext(os.path.basename(svg_path))[0].lower()
               name = re.sub(r"[^a-z0-9_]", "_", name)
-              
+              out_path = os.path.join(out_dir, f"{name}.xml")
+
               tree = ET.parse(svg_path)
               root = tree.getroot()
               vb = root.attrib.get("viewBox", "0 0 64 64").replace(",", " ").split()
@@ -51,12 +59,14 @@ jobs:
                   f'android:viewportWidth="{vw}" android:viewportHeight="{vh}">'
               ]
 
+              path_count = 0
               for el in root.iter():
                   if el.tag.endswith("path") and "d" in el.attrib:
                       style = parse_style(el.attrib.get("style", ""))
                       fill = el.attrib.get("fill", style.get("fill", "#000000"))
                       stroke = el.attrib.get("stroke", style.get("stroke", "none"))
                       stroke_w = el.attrib.get("stroke-width", style.get("stroke-width"))
+                      line_cap = el.attrib.get("stroke-linecap", style.get("stroke-linecap"))
 
                       attrs = [f'android:pathData="{el.attrib["d"]}"']
                       if fill and fill != "none":
@@ -65,12 +75,23 @@ jobs:
                           attrs.append(f'android:strokeColor="{stroke}"')
                       if stroke_w and stroke_w != "0":
                           attrs.append(f'android:strokeWidth="{stroke_w}"')
+                      if line_cap in ("round", "square", "butt"):
+                          attrs.append(f'android:strokeLineCap="{line_cap}"')
 
                       lines.append(f'    <path {" ".join(attrs)} />')
+                      path_count += 1
 
               lines.append("</vector>")
-              with open(os.path.join(out_dir, f"{name}.xml"), "w", encoding="utf-8") as f:
+              with open(out_path, "w", encoding="utf-8") as f:
                   f.write("\n".join(lines) + "\n")
+
+              if path_count == 0:
+                  print(f"⚠️ {svg_path} -> {out_path} (0 Pfade gefunden – Objekt in Pfad umgewandelt?)")
+              else:
+                  print(f"✅ {svg_path} -> {out_path} ({path_count} Pfade konvertiert)")
+              converted_count += 1
+
+          print(f"\n🎉 Fertig: {converted_count} SVG-Datei(en) erfolgreich in Vector Drawables umgewandelt.")
           EOF
 
       - name: Unit-Tests

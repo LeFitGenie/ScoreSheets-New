@@ -43,7 +43,7 @@
     <string name="game_trick_bidding">Stiche ansagen</string>
     <string name="game_pasch">Würfeln (Pasch)</string>
     <string name="game_phase_ten">Phase 10</string>
-    <string name="game_free">Freie Punkte</string>
+    <string name="game_free">Freies Spiel</string>
 
     <string name="field_points">Punkte</string>
     <string name="field_bid">Ansage</string>

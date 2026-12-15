@@ -101,9 +101,24 @@ abstract class BaseGameRules : GameRules {
 
     fun updateOptions(values: Map<String, Any>) {
         options = options.map { option ->
-            option.copy(
-                value = values[option.name] ?: option.value
-            )
+            val rawValue = values[option.name] ?: option.value
+
+            val newValue: Any = when (option.type) {
+                OptionType.BOOL ->
+                    rawValue as? Boolean
+                        ?: rawValue.toString().toBooleanStrictOrNull()
+                        ?: option.value
+
+                OptionType.NUMBER ->
+                    rawValue as? Int
+                        ?: rawValue.toString().toIntOrNull()
+                        ?: option.value
+
+                OptionType.STRING ->
+                    rawValue.toString()
+            }
+
+            option.copy(value = newValue)
         }
     }
 }

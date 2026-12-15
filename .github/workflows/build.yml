@@ -18,7 +18,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: convert SVGs to Vector Drawables & test
+      - name: SVGs zu Vector Drawables konvertieren & prüfen
         run: |
           python3 - << 'EOF'
           import glob, math, os, re, sys, xml.etree.ElementTree as ET
@@ -48,7 +48,6 @@ jobs:
               return val
 
           def decompose_matrix(a, b, c, d, e, f):
-              # Zerlegt SVG matrix(a, b, c, d, e, f) in translate -> rotate -> scale
               sx = math.hypot(a, b)
               det = a * d - b * c
               sy = math.hypot(c, d) * (-1.0 if det < 0 else 1.0)
@@ -79,7 +78,6 @@ jobs:
                           line = f'    <group android:scaleX="{sx:g}" android:scaleY="{sy:g}" android:pivotX="0" android:pivotY="0">\n    {line.strip()}\n    </group>'
                       elif op == "matrix" and len(nums) == 6:
                           tx, ty, ang, sx, sy = decompose_matrix(*nums)
-                          # Reihenfolge in Android: äußeres <group> translate, dann rotate, dann inneres scale
                           line = (
                               f'    <group android:translateX="{tx:g}" android:translateY="{ty:g}">\n'
                               f'    <group android:rotation="{ang:g}" android:pivotX="0" android:pivotY="0">\n'
@@ -89,9 +87,45 @@ jobs:
                           )
               return line
 
+          def walk(node, chain, lines, errors, svg_path):
+              current_chain = chain + [node]
+              count = 0
+              if node.tag.endswith("path") and "d" in node.attrib:
+                  d = node.attrib["d"].strip()
+                  if d:
+                      style = parse_style(node.attrib.get("style", ""))
+                      fill = normalize_color(node.attrib.get("fill", style.get("fill", "#000000")))
+                      stroke = normalize_color(node.attrib.get("stroke", style.get("stroke", "none")))
+                      stroke_w = node.attrib.get("stroke-width", style.get("stroke-width"))
+                      line_cap = node.attrib.get("stroke-linecap", style.get("stroke-linecap"))
+
+                      for label, col in (("fillColor", fill), ("strokeColor", stroke)):
+                          if col and not (HEX_COLOR_RE.match(col) or col.startswith("@")):
+                              errors.append(f"{svg_path}: Ungültige Farbe für {label}: '{col}'")
+
+                      attrs = [f'android:pathData="{d}"']
+                      if fill:
+                          attrs.append(f'android:fillColor="{fill}"')
+                      if stroke:
+                          attrs.append(f'android:strokeColor="{stroke}"')
+                      if stroke_w:
+                          clean_w = re.sub(r"[^0-9.]", "", str(stroke_w))
+                          if clean_w and float(clean_w) > 0:
+                              attrs.append(f'android:strokeWidth="{clean_w}"')
+                      if line_cap in ("round", "square", "butt"):
+                          attrs.append(f'android:strokeLineCap="{line_cap}"')
+
+                      path_line = f'    <path {" ".join(attrs)} />'
+                      lines.append(wrap_transforms(current_chain, path_line))
+                      count += 1
+
+              for child in node:
+                  count += walk(child, current_chain, lines, errors, svg_path)
+              return count
+
           svg_files = sorted(glob.glob(os.path.join(src_dir, "*.svg")))
           if not svg_files:
-              print(f"ℹ️ no SVG source files in '{src_dir}'.")
+              print(f"ℹ️ Keine SVG-Dateien in '{src_dir}' gefunden.")
               sys.exit(0)
 
           errors = []
@@ -114,76 +148,39 @@ jobs:
                   f'android:viewportWidth="{vw}" android:viewportHeight="{vh}">'
               ]
 
-              path_count = 0
-
-              def walk(node, chain):
-                  nonlocal path_count
-                  current_chain = chain + [node]
-                  if node.tag.endswith("path") and "d" in node.attrib:
-                      d = node.attrib["d"].strip()
-                      if d:
-                          style = parse_style(node.attrib.get("style", ""))
-                          fill = normalize_color(node.attrib.get("fill", style.get("fill", "#000000")))
-                          stroke = normalize_color(node.attrib.get("stroke", style.get("stroke", "none")))
-                          stroke_w = node.attrib.get("stroke-width", style.get("stroke-width"))
-                          line_cap = node.attrib.get("stroke-linecap", style.get("stroke-linecap"))
-
-                          for label, col in (("fillColor", fill), ("strokeColor", stroke)):
-                              if col and not (HEX_COLOR_RE.match(col) or col.startswith("@")):
-                                  errors.append(f"{svg_path}: Ungültige Farbe für {label}: '{col}'")
-
-                          attrs = [f'android:pathData="{d}"']
-                          if fill:
-                              attrs.append(f'android:fillColor="{fill}"')
-                          if stroke:
-                              attrs.append(f'android:strokeColor="{stroke}"')
-                          if stroke_w:
-                              clean_w = re.sub(r"[^0-9.]", "", str(stroke_w))
-                              if clean_w and float(clean_w) > 0:
-                                  attrs.append(f'android:strokeWidth="{clean_w}"')
-                          if line_cap in ("round", "square", "butt"):
-                              attrs.append(f'android:strokeLineCap="{line_cap}"')
-
-                          path_line = f'    <path {" ".join(attrs)} />'
-                          lines.append(wrap_transforms(current_chain, path_line))
-                          path_count += 1
-
-                  for child in node:
-                      walk(child, current_chain)
-
-              walk(root, [])
+              path_count = walk(root, [], lines, errors, svg_path)
               lines.append("</vector>")
 
               with open(out_path, "w", encoding="utf-8") as f:
                   f.write("\n".join(lines) + "\n")
 
               if path_count == 0:
-                  errors.append(f"{svg_path}: no paths found")
+                  errors.append(f"{svg_path}: 0 Pfade gefunden")
               else:
-                  print(f"✅ {svg_path} -> {out_path} ({path_count} path(s)")
+                  print(f"✅ {svg_path} -> {out_path} ({path_count} Pfade)")
               generated_files.append(out_path)
 
-          print("\n🔍 exceuting XML-testing routine...")
+          print("\n🔍 Starte XML-Prüfroutine...")
           for xml_path in generated_files:
               try:
                   check_tree = ET.parse(xml_path)
                   check_root = check_tree.getroot()
                   if check_root.tag != f"{{{ANDROID_NS}}}vector" and check_root.tag != "vector":
-                      errors.append(f"{xml_path}: Root-Tag is not <vector>")
+                      errors.append(f"{xml_path}: Root-Tag ist nicht <vector>")
                   if ANDROID_NS not in open(xml_path, encoding="utf-8").read():
-                      errors.append(f"{xml_path}: Android-Namespace missing or wrong")
+                      errors.append(f"{xml_path}: Android-Namespace fehlt oder ist falsch")
               except ET.ParseError as e:
-                  errors.append(f"{xml_path}: invalid XML ({e})")
+                  errors.append(f"{xml_path}: Ungültiges XML ({e})")
 
           if errors:
-              print("\n❌ validation failed:")
+              print("\n❌ Validierung fehlgeschlagen:")
               for err in errors:
                   print(f"  - {err}")
               sys.exit(1)
 
-          print(f"🎉 all {len(generated_files)} Vector Drawables generated and tested!")
+          print(f"🎉 Alle {len(generated_files)} Vector Drawables erfolgreich erzeugt und geprüft!")
           EOF
-
+     
       - name: upload Drawable-XMLs as artifacts
         if: always()
         uses: actions/upload-artifact@v4

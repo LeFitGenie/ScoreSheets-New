@@ -21,27 +21,35 @@ jobs:
       - name: SVGs mit Google vd-tool zu Vector Drawables konvertieren
         run: |
           mkdir -p app/src/main/res/drawable /tmp/vd-tool
-          curl -fL "https://github.com" -o /tmp/vd-tool.zip
+          curl -fL "https://github.com/rharter/vd-tool/releases/latest/download/vd-tool.zip" -o /tmp/vd-tool.zip
           unzip -q /tmp/vd-tool.zip -d /tmp/vd-tool
           /tmp/vd-tool/vd-tool/bin/vd-tool -c -in assets/icons -out app/src/main/res/drawable
 
-          python3 -c '
+          python3 - << 'EOF'
           import glob, sys, xml.etree.ElementTree as ET
+
           errors = []
           xml_files = sorted(glob.glob("app/src/main/res/drawable/*.xml"))
           for xml_path in xml_files:
-              root = ET.parse(xml_path).getroot()
+              tree = ET.parse(xml_path)
+              root = tree.getroot()
               for el in root.iter():
                   for k, v in el.attrib.items():
                       if k.endswith("pathData") and len(v) > 32000:
-                          errors.append(f"{xml_path}: pathData zu lang ({len(v)} Zeichen, Limit: 32.767) -> in Inkscape Strg+L drücken!")
+                          errors.append(
+                              f"{xml_path}: pathData ist zu lang ({len(v)} Zeichen, Android-Limit: 32.767) -> "
+                              f"in Inkscape mit Strg+L (Pfad -> Vereinfachen) reduzieren!"
+                          )
+
           if errors:
-              print("\n".join("❌ " + e for e in errors))
+              for e in errors:
+                  print("❌", e)
               sys.exit(1)
+
           print(f"🎉 Alle {len(xml_files)} Vector Drawables erfolgreich konvertiert und geprüft!")
-          '
-          
-      - name: upload Drawable-XMLs as artifacts
+          EOF
+
+      - name: Erzeugte Drawable-XMLs hochladen
         if: always()
         uses: actions/upload-artifact@v4
         with:

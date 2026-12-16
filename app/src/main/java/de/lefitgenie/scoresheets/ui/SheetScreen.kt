@@ -274,7 +274,7 @@ fun SheetScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.resetSheet()
+                        viewModel.clearFields()
                         showResetDialog = false
                     }
                 ) {

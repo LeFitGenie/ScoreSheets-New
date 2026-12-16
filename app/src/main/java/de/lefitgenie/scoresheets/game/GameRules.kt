@@ -120,6 +120,26 @@ abstract class BaseGameRules : GameRules {
 
             option.copy(value = newValue)
         }
+
+        val targetScore = options
+            .firstOrNull { it.name == "targetScore" }
+            ?.value as? Int
+
+        val startValue = options
+            .firstOrNull { it.name == "startValue" }
+            ?.value as? Int
+
+        if (targetScore != null && startValue != null &&
+            targetScore < startValue
+        ) {
+            options = options.map { option ->
+                if (option.name == "allowNegative") {
+                    option.copy(value = true)
+                } else {
+                    option
+                }
+            }
+        }
     }
 }
 

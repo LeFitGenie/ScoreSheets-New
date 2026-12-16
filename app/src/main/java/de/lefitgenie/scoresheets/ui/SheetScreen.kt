@@ -308,7 +308,7 @@ private fun SheetTable(
         }
     }
     
-    val startValue = rules.optionNumber("startValue").coerceAtLeast(0)
+    val startValue = rules.optionInt("startValue").coerceAtLeast(0)
     
     val totals = List(playerCount) { rules.total(it, playerCount, state.entries, startValue) }
     val winners = leaders(totals, rules.optionBoolean("lowestWins"), hasEntries = !state.entries.isEmpty)

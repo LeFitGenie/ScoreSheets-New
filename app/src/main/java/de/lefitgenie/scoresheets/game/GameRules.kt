@@ -64,11 +64,18 @@ interface GameRules {
         return sum
     }        
         
-    fun total(player: Int, playerCount: Int, entries: Entries): Int {
-        var sum = 0
+    fun total(
+        player: Int,
+        playerCount: Int,
+        entries: Entries,
+        startValue: Int = 0
+    ): Int {
+        var sum = startValue
+
         for (row in 0 until rowCount(playerCount, entries)) {
             sum += rowScore(row, player, playerCount, entries) ?: 0
         }
+
         return sum
     }
 
@@ -86,6 +93,7 @@ abstract class BaseGameRules : GameRules {
     private val defaultOptions = listOf(
         GameOption("lowestWins", false),
         GameOption("allowNegative", false),
+        GameOption("startValue", 0),
         GameOption("hasDealer", true),
     )
 

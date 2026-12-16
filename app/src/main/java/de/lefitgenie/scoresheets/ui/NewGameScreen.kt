@@ -154,24 +154,44 @@ fun NewGameScreen(
                 }
             }
 
-            val availableSaved = saved.filter { name -> selected.none { it.equals(name, ignoreCase = true) } }
+            val availableSaved = saved.filter { name ->
+                selected.none { it.equals(name, ignoreCase = true) }
+            }
+
             if (availableSaved.isNotEmpty()) {
-                Text(stringResource(R.string.saved_names), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.saved_names),
+                    style = MaterialTheme.typography.titleSmall
+                )
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     availableSaved.forEach { name ->
-                        InputChip(
-                            selected = false,
-                            enabled = canAdd,
-                            onClick = { viewModel.add(name, type.maxPlayers) },
-                            label = { Text(name) },
-                            trailingIcon = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            InputChip(
+                                selected = false,
+                                enabled = canAdd,
+                                onClick = { viewModel.add(name, type.maxPlayers) },
+                                label = { Text(name) },
+                            )
+
+                            IconButton(
+                                onClick = { viewModel.forget(name) },
+                                modifier = Modifier.size(40.dp),
+                            ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = stringResource(R.string.forget_name),
-                                    modifier = Modifier.size(18.dp).clickable { viewModel.forget(name) },
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                            },
-                        )
+                            }
+                        }
                     }
                 }
             }
@@ -249,10 +269,11 @@ fun NewGameScreen(
                         when (option.type) {
                             OptionType.BOOL -> {
                                 Checkbox(
-                                    checked = optionValues[option.name] as? Boolean ?: false,
+                                    checked = optionValues[option.name] as? Boolean
+                                        ?: option.value as Boolean,
                                     onCheckedChange = {
                                         optionValues[option.name] = it
-                                    },
+                                    }
                                 )
                             }
 
@@ -268,6 +289,22 @@ fun NewGameScreen(
                                     value = value,
                                     onValueChange = {
                                         optionValues[option.name] = it
+
+                                        val targetScore = (
+                                            if (option.name == "targetScore") it
+                                            else optionValues["targetScore"]?.toString()
+                                        )?.toIntOrNull()
+
+                                        val startValue = (
+                                            if (option.name == "startValue") it
+                                            else optionValues["startValue"]?.toString()
+                                        )?.toIntOrNull()
+
+                                        if (targetScore != null && startValue != null &&
+                                            targetScore < startValue
+                                        ) {
+                                            optionValues["allowNegative"] = true
+                                        }
                                     },
                                     singleLine = true,
                                     isError = invalid,

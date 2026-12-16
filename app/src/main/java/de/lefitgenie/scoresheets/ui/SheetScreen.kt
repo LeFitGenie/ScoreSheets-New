@@ -242,7 +242,7 @@ fun SheetScreen(
                             }
                         }
                         
-                        IconButton(onClick = viewModel::clearFields) {
+                        IconButton(onClick = { showResetDialog = true }) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = stringResource(R.string.clear)

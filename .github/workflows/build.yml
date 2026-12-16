@@ -20,58 +20,34 @@ jobs:
 
       - name: SVGs mit Google vd-tool zu Vector Drawables konvertieren
         run: |
-          mkdir -p app/src/main/res/drawable
-          # Offizielles Google vd-tool aus dem Android-Maven-Repo laden
-          curl -sL "https://google.com" -o /tmp/sdk-tools.jar 2>/dev/null || true
-          
-          # Falls nicht über sdk-tools.jar, direkt aus dem offiziellen Android-Plugin-Archiv laden:
+          mkdir -p app/src/main/res/drawable /tmp/vd-tool
+          curl -fL "https://github.com/rharter/vd-tool/releases/latest/download/vd-tool.zip" -o /tmp/vd-tool.zip
+          unzip -q /tmp/vd-tool.zip -d /tmp/vd-tool
+          /tmp/vd-tool/vd-tool/bin/vd-tool -c -in assets/icons -out app/src/main/res/drawable
+
           python3 - << 'EOF'
-          import os, urllib.request, zipfile, subprocess, sys, glob, xml.etree.ElementTree as ET
+          import glob, sys, xml.etree.ElementTree as ET
 
-          # 1. Offizielles Google vd-tool herunterladen (aus dem Android Gradle Plugin / tools-base)
-          url = "https://google.com"
-          # Alternativ direkt das standalone vd-tool binary aus Google's repository:
-          vd_url = "https://github.com"
-          
-          if not os.path.exists("/tmp/vd-tool/bin/vd-tool"):
-              urllib.request.urlretrieve(vd_url, "/tmp/vd-tool.zip")
-              with zipfile.ZipFile("/tmp/vd-tool.zip", "r") as zf:
-                  zf.extractall("/tmp/vd-tool-extract")
-              # Binary ausführbar machen
-              for root, dirs, files in os.walk("/tmp/vd-tool-extract"):
-                  for f in files:
-                      if f == "vd-tool":
-                          vd_bin = os.path.join(root, f)
-                          os.chmod(vd_bin, 0o755)
-                          os.makedirs("/tmp/vd-tool/bin", exist_ok=True)
-                          os.symlink(vd_bin, "/tmp/vd-tool/bin/vd-tool")
-
-          # 2. Konvertierung mit dem echten Android-Studio-Engine starten
-          res = subprocess.run(
-              ["/tmp/vd-tool/bin/vd-tool", "-c", "-in", "assets/icons", "-out", "app/src/main/res/drawable"],
-              capture_output=True, text=True
-          )
-          print(res.stdout)
-          if res.stderr:
-              print("Warnungen/Meldungen:", res.stderr)
-          if res.returncode != 0:
-              sys.exit(res.returncode)
-
-          # 3. Deine Prüfroutine (Pfadlänge < 32.767 Zeichen & gültiges XML)
           errors = []
-          for xml_path in sorted(glob.glob("app/src/main/res/drawable/*.xml")):
+          xml_files = sorted(glob.glob("app/src/main/res/drawable/*.xml"))
+          for xml_path in xml_files:
               tree = ET.parse(xml_path)
               root = tree.getroot()
               for el in root.iter():
                   for k, v in el.attrib.items():
                       if k.endswith("pathData") and len(v) > 32000:
-                          errors.append(f"{xml_path}: pathData zu lang ({len(v)} Zeichen, Limit: 32.767) -> in Inkscape Strg+L drücken!")
+                          errors.append(
+                              f"{xml_path}: pathData ist zu lang ({len(v)} Zeichen, Android-Limit: 32.767) -> "
+                              f"in Inkscape mit Strg+L (Pfad -> Vereinfachen) reduzieren!"
+                          )
+
           if errors:
               for e in errors:
                   print("❌", e)
               sys.exit(1)
-          print("🎉 Alle Icons erfolgreich mit Google vd-tool konvertiert und geprüft!")
-          EOF     
+
+          print(f"🎉 Alle {len(xml_files)} Vector Drawables erfolgreich konvertiert und geprüft!")
+          EOF   
      
       - name: upload Drawable-XMLs as artifacts
         if: always()

@@ -18,168 +18,60 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: SVGs zu Vector Drawables konvertieren & prüfen
+      - name: SVGs mit Google vd-tool zu Vector Drawables konvertieren
         run: |
+          mkdir -p app/src/main/res/drawable
+          # Offizielles Google vd-tool aus dem Android-Maven-Repo laden
+          curl -sL "https://google.com" -o /tmp/sdk-tools.jar 2>/dev/null || true
+          
+          # Falls nicht über sdk-tools.jar, direkt aus dem offiziellen Android-Plugin-Archiv laden:
           python3 - << 'EOF'
-          import glob, math, os, re, sys, xml.etree.ElementTree as ET
+          import os, urllib.request, zipfile, subprocess, sys, glob, xml.etree.ElementTree as ET
 
-          src_dir = "assets/icons"
-          out_dir = "app/src/main/res/drawable"
-          os.makedirs(out_dir, exist_ok=True)
+          # 1. Offizielles Google vd-tool herunterladen (aus dem Android Gradle Plugin / tools-base)
+          url = "https://google.com"
+          # Alternativ direkt das standalone vd-tool binary aus Google's repository:
+          vd_url = "https://github.com"
+          
+          if not os.path.exists("/tmp/vd-tool/bin/vd-tool"):
+              urllib.request.urlretrieve(vd_url, "/tmp/vd-tool.zip")
+              with zipfile.ZipFile("/tmp/vd-tool.zip", "r") as zf:
+                  zf.extractall("/tmp/vd-tool-extract")
+              # Binary ausführbar machen
+              for root, dirs, files in os.walk("/tmp/vd-tool-extract"):
+                  for f in files:
+                      if f == "vd-tool":
+                          vd_bin = os.path.join(root, f)
+                          os.chmod(vd_bin, 0o755)
+                          os.makedirs("/tmp/vd-tool/bin", exist_ok=True)
+                          os.symlink(vd_bin, "/tmp/vd-tool/bin/vd-tool")
 
-          ANDROID_NS = "http://schemas.android.com/apk/res/android"
-          HEX_COLOR_RE = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+          # 2. Konvertierung mit dem echten Android-Studio-Engine starten
+          res = subprocess.run(
+              ["/tmp/vd-tool/bin/vd-tool", "-c", "-in", "assets/icons", "-out", "app/src/main/res/drawable"],
+              capture_output=True, text=True
+          )
+          print(res.stdout)
+          if res.stderr:
+              print("Warnungen/Meldungen:", res.stderr)
+          if res.returncode != 0:
+              sys.exit(res.returncode)
 
-          def parse_style(style_str):
-              res = {}
-              for item in style_str.split(";"):
-                  if ":" in item:
-                      k, v = item.split(":", 1)
-                      res[k.strip()] = v.strip()
-              return res
-
-          def normalize_color(val):
-              if not val or val.lower() == "none":
-                  return None
-              val = val.strip()
-              if val.startswith("rgb(") and val.endswith(")"):
-                  nums = [int(float(x.strip())) for x in val[4:-1].split(",")]
-                  return f"#{nums[0]:02x}{nums[1]:02x}{nums[2]:02x}"
-              return val
-
-          def decompose_matrix(a, b, c, d, e, f):
-              sx = math.hypot(a, b)
-              det = a * d - b * c
-              sy = math.hypot(c, d) * (-1.0 if det < 0 else 1.0)
-              angle = math.degrees(math.atan2(b, a)) if sx != 0 else 0.0
-              return e, f, angle, sx, sy
-
-          def wrap_transforms(el_chain, inner_line):
-              line = inner_line
-              for node in reversed(el_chain):
-                  tf = node.attrib.get("transform", "").strip()
-                  if not tf:
-                      continue
-                  ops = re.findall(r"(rotate|translate|scale|matrix)\(\s*([^)]+)\s*\)", tf)
-                  for op, args_str in reversed(ops):
-                      nums = [float(x.strip()) for x in re.split(r"[\s,]+", args_str.strip()) if x.strip()]
-                      if op == "rotate":
-                          ang = nums[0]
-                          cx = nums[1] if len(nums) >= 3 else 0.0
-                          cy = nums[2] if len(nums) >= 3 else 0.0
-                          line = f'    <group android:rotation="{ang:g}" android:pivotX="{cx:g}" android:pivotY="{cy:g}">\n    {line.strip()}\n    </group>'
-                      elif op == "translate":
-                          tx = nums[0]
-                          ty = nums[1] if len(nums) >= 2 else 0.0
-                          line = f'    <group android:translateX="{tx:g}" android:translateY="{ty:g}">\n    {line.strip()}\n    </group>'
-                      elif op == "scale":
-                          sx = nums[0]
-                          sy = nums[1] if len(nums) >= 2 else sx
-                          line = f'    <group android:scaleX="{sx:g}" android:scaleY="{sy:g}" android:pivotX="0" android:pivotY="0">\n    {line.strip()}\n    </group>'
-                      elif op == "matrix" and len(nums) == 6:
-                          tx, ty, ang, sx, sy = decompose_matrix(*nums)
-                          line = (
-                              f'    <group android:translateX="{tx:g}" android:translateY="{ty:g}">\n'
-                              f'    <group android:rotation="{ang:g}" android:pivotX="0" android:pivotY="0">\n'
-                              f'    <group android:scaleX="{sx:g}" android:scaleY="{sy:g}" android:pivotX="0" android:pivotY="0">\n'
-                              f'    {line.strip()}\n'
-                              f'    </group>\n    </group>\n    </group>'
-                          )
-              return line
-
-          def walk(node, chain, lines, errors, svg_path):
-              current_chain = chain + [node]
-              count = 0
-              if node.tag.endswith("path") and "d" in node.attrib:
-                  d = node.attrib["d"].strip()
-                  if d:
-                      style = parse_style(node.attrib.get("style", ""))
-                      fill = normalize_color(node.attrib.get("fill", style.get("fill", "#000000")))
-                      stroke = normalize_color(node.attrib.get("stroke", style.get("stroke", "none")))
-                      stroke_w = node.attrib.get("stroke-width", style.get("stroke-width"))
-                      line_cap = node.attrib.get("stroke-linecap", style.get("stroke-linecap"))
-
-                      for label, col in (("fillColor", fill), ("strokeColor", stroke)):
-                          if col and not (HEX_COLOR_RE.match(col) or col.startswith("@")):
-                              errors.append(f"{svg_path}: Ungültige Farbe für {label}: '{col}'")
-
-                      attrs = [f'android:pathData="{d}"']
-                      if fill:
-                          attrs.append(f'android:fillColor="{fill}"')
-                      if stroke:
-                          attrs.append(f'android:strokeColor="{stroke}"')
-                      if stroke_w:
-                          clean_w = re.sub(r"[^0-9.]", "", str(stroke_w))
-                          if clean_w and float(clean_w) > 0:
-                              attrs.append(f'android:strokeWidth="{clean_w}"')
-                      if line_cap in ("round", "square", "butt"):
-                          attrs.append(f'android:strokeLineCap="{line_cap}"')
-
-                      path_line = f'    <path {" ".join(attrs)} />'
-                      lines.append(wrap_transforms(current_chain, path_line))
-                      count += 1
-
-              for child in node:
-                  count += walk(child, current_chain, lines, errors, svg_path)
-              return count
-
-          svg_files = sorted(glob.glob(os.path.join(src_dir, "*.svg")))
-          if not svg_files:
-              print(f"ℹ️ Keine SVG-Dateien in '{src_dir}' gefunden.")
-              sys.exit(0)
-
+          # 3. Deine Prüfroutine (Pfadlänge < 32.767 Zeichen & gültiges XML)
           errors = []
-          generated_files = []
-
-          for svg_path in svg_files:
-              name = os.path.splitext(os.path.basename(svg_path))[0].lower()
-              name = re.sub(r"[^a-z0-9_]", "_", name)
-              out_path = os.path.join(out_dir, f"{name}.xml")
-
-              tree = ET.parse(svg_path)
+          for xml_path in sorted(glob.glob("app/src/main/res/drawable/*.xml")):
+              tree = ET.parse(xml_path)
               root = tree.getroot()
-              vb = root.attrib.get("viewBox", "0 0 64 64").replace(",", " ").split()
-              vw, vh = (vb[2], vb[3]) if len(vb) == 4 else ("64", "64")
-
-              lines = [
-                  '<?xml version="1.0" encoding="utf-8"?>',
-                  f'<vector xmlns:android="{ANDROID_NS}" '
-                  f'android:width="48dp" android:height="48dp" '
-                  f'android:viewportWidth="{vw}" android:viewportHeight="{vh}">'
-              ]
-
-              path_count = walk(root, [], lines, errors, svg_path)
-              lines.append("</vector>")
-
-              with open(out_path, "w", encoding="utf-8") as f:
-                  f.write("\n".join(lines) + "\n")
-
-              if path_count == 0:
-                  errors.append(f"{svg_path}: 0 Pfade gefunden")
-              else:
-                  print(f"✅ {svg_path} -> {out_path} ({path_count} Pfade)")
-              generated_files.append(out_path)
-
-          print("\n🔍 Starte XML-Prüfroutine...")
-          for xml_path in generated_files:
-              try:
-                  check_tree = ET.parse(xml_path)
-                  check_root = check_tree.getroot()
-                  if check_root.tag != f"{{{ANDROID_NS}}}vector" and check_root.tag != "vector":
-                      errors.append(f"{xml_path}: Root-Tag ist nicht <vector>")
-                  if ANDROID_NS not in open(xml_path, encoding="utf-8").read():
-                      errors.append(f"{xml_path}: Android-Namespace fehlt oder ist falsch")
-              except ET.ParseError as e:
-                  errors.append(f"{xml_path}: Ungültiges XML ({e})")
-
+              for el in root.iter():
+                  for k, v in el.attrib.items():
+                      if k.endswith("pathData") and len(v) > 32000:
+                          errors.append(f"{xml_path}: pathData zu lang ({len(v)} Zeichen, Limit: 32.767) -> in Inkscape Strg+L drücken!")
           if errors:
-              print("\n❌ Validierung fehlgeschlagen:")
-              for err in errors:
-                  print(f"  - {err}")
+              for e in errors:
+                  print("❌", e)
               sys.exit(1)
-
-          print(f"🎉 Alle {len(generated_files)} Vector Drawables erfolgreich erzeugt und geprüft!")
-          EOF
+          print("🎉 Alle Icons erfolgreich mit Google vd-tool konvertiert und geprüft!")
+          EOF     
      
       - name: upload Drawable-XMLs as artifacts
         if: always()

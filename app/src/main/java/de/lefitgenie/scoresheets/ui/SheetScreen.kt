@@ -145,6 +145,7 @@ class SheetViewModel(
 
     fun nextDealer() {
         val current = state.value ?: return
+        
         viewModelScope.launch {
             repository.setDealer(sessionId, (current.dealerIndex + 1) % current.players.size)
         }
@@ -152,6 +153,10 @@ class SheetViewModel(
     
     fun clearFields() {
         val current = state.value ?: return        
+        
+        viewModelScope.launch {
+            repository.deleteEntries(sessionId)
+        }        
     }
     
     fun lockBids() {
@@ -172,7 +177,8 @@ fun SheetScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val current = state
     var editing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-
+    var showResetDialog by remember { mutableStateOf(false) }
+    
     Scaffold(
         topBar = {
             TopAppBar(
@@ -255,6 +261,35 @@ fun SheetScreen(
             )
         }
     }
+    
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = {
+                Text(stringResource(R.string.reset_game_title))
+            },
+            text = {
+                Text(stringResource(R.string.reset_game_message))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.resetSheet()
+                        showResetDialog = false
+                    }
+                ) {
+                    Text(stringResource(R.string.clear))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showResetDialog = false }
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }    
 
     val target = editing
     if (current != null && target != null) {

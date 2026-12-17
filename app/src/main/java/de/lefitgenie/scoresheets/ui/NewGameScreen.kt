@@ -178,6 +178,7 @@ fun NewGameScreen(
                         modifier = Modifier.weight(1f),
                     )                
                 }
+                Spacer(modifier = Modifier.height(4.dp))    
             }
             
             if (rules.options.filter { !it.hidden }.size > 0) {

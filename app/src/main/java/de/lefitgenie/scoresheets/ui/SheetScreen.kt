@@ -164,6 +164,12 @@ class SheetViewModel(
         }        
     }
     
+    fun deleteSession() {
+        viewModelScope.launch {
+            repository.deleteSession(sessionId)
+        }
+    }
+    
     fun lockBids() {
         _bidsLocked.update { !it }
     }
@@ -313,29 +319,30 @@ fun SheetScreen(
     if (showSaveDialog) {
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
-            title = { Text("Spiel verlassen?") },
-            text = { Text("Möchtest du diese Session speichern?") },
+            title = { Text(stringResource(R.string.exit_game)) },
+            text = { Text(stringResource(R.string.save_session)) },
             confirmButton = {
                 TextButton(onClick = {
                     showSaveDialog = false
                     // Session speichern
                     onBack()
                 }) {
-                    Text("Speichern")
+                    Text(stringResource(R.string.save))
                 }
             },
             dismissButton = {
                 Row {
                     TextButton(onClick = {
+                        viewModel.deleteSession()
                         showSaveDialog = false
                         onBack()
                     }) {
-                        Text("Nicht speichern")
+                        Text(stringResource(R.string.clear))
                     }
                     TextButton(onClick = {
                         showSaveDialog = false
                     }) {
-                        Text("Abbrechen")
+                        Text(stringResource(R.string.cancel))
                     }
                 }
             }

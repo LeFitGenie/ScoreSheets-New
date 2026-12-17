@@ -242,17 +242,17 @@ fun NewGameScreen(
 
             val optionsValid = invalidOptions.isEmpty()
                         
-            if (rules.options.filter { it.name == "customName" }.size > 0) {
+            if (rules.options.any { it.name == "customName" }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
-                        value = { Text(stringResource(it.rules.type.titleRes)) },
+                        value = optionValues["customName"]?.toString()
+                            ?: stringResource(rules.type.titleRes),
                         onValueChange = { optionValues["customName"] = it },
                         label = { Text(stringResource(R.string.game_name)) },
                         singleLine = true,
-                        enabled = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),                        
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         modifier = Modifier.weight(1f),
-                    )                    
+                    )
                 }
             }
                         

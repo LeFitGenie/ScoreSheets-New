@@ -555,12 +555,11 @@ private fun HeaderRow(state: SheetUiState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Column(
-                    modifier = Modifier.weight(1f, fill = false),
+                Column(                    
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(1f, fill = false)
                         .fillMaxHeight()
                         .then(
                             if (state.rules.type == GameType.PHASE_TEN) {

@@ -168,14 +168,16 @@ fun NewGameScreen(
                     stringResource(R.string.game_name),
                     style = MaterialTheme.typography.titleSmall
                 )
-                OutlinedTextField(
-                    value = optionValues["customName"]?.toString()
-                        ?: stringResource(rules.type.titleRes),
-                    onValueChange = { optionValues["customName"] = it },                        
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    modifier = Modifier.weight(1f),
-                )                
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = optionValues["customName"]?.toString()
+                            ?: stringResource(rules.type.titleRes),
+                        onValueChange = { optionValues["customName"] = it },                        
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        modifier = Modifier.weight(1f),
+                    )                
+                }
             }
             
             if (rules.options.filter { !it.hidden }.size > 0) {

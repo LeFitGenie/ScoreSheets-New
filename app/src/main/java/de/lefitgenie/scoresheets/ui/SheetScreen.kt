@@ -1,6 +1,7 @@
 package de.lefitgenie.scoresheets.ui
 
 import android.app.Application
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -182,6 +183,12 @@ fun SheetScreen(
     val current = state
     var editing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
+    var showSaveDialog by remember { mutableStateOf(false) }
+    
+    // System-Zurück abfangen
+    BackHandler {
+        showSaveDialog = true
+    }
     
     Scaffold(
         topBar = {
@@ -196,7 +203,7 @@ fun SheetScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { showSaveDialog = true }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
@@ -298,6 +305,38 @@ fun SheetScreen(
                     onClick = { showResetDialog = false }
                 ) {
                     Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }    
+    
+    if (showSaveDialog) {
+        AlertDialog(
+            onDismissRequest = { showSaveDialog = false },
+            title = { Text("Spiel verlassen?") },
+            text = { Text("Möchtest du diese Session speichern?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSaveDialog = false
+                    // Session speichern
+                    onBack()
+                }) {
+                    Text("Speichern")
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        showSaveDialog = false
+                        onBack()
+                    }) {
+                        Text("Nicht speichern")
+                    }
+                    TextButton(onClick = {
+                        showSaveDialog = false
+                    }) {
+                        Text("Abbrechen")
+                    }
                 }
             }
         )

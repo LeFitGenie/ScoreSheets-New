@@ -510,7 +510,7 @@ private fun Modifier.cellBorder(
 @Composable
 private fun HeaderRow(state: SheetUiState) {
     val dealerDescription = stringResource(R.string.dealer)
-    var showInfoBubble by remember { mutableStateOf(false) }
+    var showInfoBubblePlayer by remember { mutableIntStateOf(-1) }
 
     val headerHeight = if (state.rules.type == GameType.PHASE_TEN) {
         56.dp
@@ -559,6 +559,19 @@ private fun HeaderRow(state: SheetUiState) {
                     modifier = Modifier.weight(1f, fill = false),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .then(
+                            if (state.type == GameType.PHASE_TEN) {
+                                Modifier.clickable {
+                                    showPhaseBubbleFor =
+                                        if (showPhaseBubbleFor == index) -1 else index
+                                }
+                            } else {
+                                Modifier
+                            }
+                        )   
                 ) {
                     Text(
                         text = name,
@@ -572,27 +585,24 @@ private fun HeaderRow(state: SheetUiState) {
                             text = "${stringResource(R.string.phase_counter)}: ${successCounts[index] + 1}",
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
-                            modifier = Modifier.clickable {
-                                showInfoBubble = !showInfoBubble
-                            }
-                        )
-                        
-                        if (showInfoBubble) {
-                            Popup(
-                                onDismissRequest = { showInfoBubble = false }
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    tonalElevation = 6.dp,
-                                    shadowElevation = 6.dp,
-                                    modifier = Modifier.padding(8.dp)
-                                ) {
-                                    Text(
-                                        text = infoBubble("p", successCounts[index] + if (state.rules.optionBoolean("masterRules")) 11 else 1),
-                                        modifier = Modifier.padding(12.dp)
-                                    )
-                                }
-                            }
+                        )                    
+                    }
+                }
+                
+                if (showInfoBubblePlayer == index) {
+                    Popup(
+                        onDismissRequest = { showInfoBubblePlayer = -1 }
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            tonalElevation = 6.dp,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier.padding(8.dp)
+                        ) {
+                            Text(
+                                text = infoBubble("p", successCounts[index] + if (state.rules.optionBoolean("masterRules")) 11 else 1),
+                                modifier = Modifier.padding(12.dp)
+                            )
                         }
                     }
                 }

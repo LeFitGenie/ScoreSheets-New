@@ -190,7 +190,7 @@ class PhaseTenRules:  OpenEndedRules(GameType.PHASE_TEN) {
     
     override val additionalOptions = listOf(        
         GameOption("lowestWins", true),
-        GameOption("masterRules", true, false),        
+        GameOption("masterRules", false, false),        
     )
 }
 

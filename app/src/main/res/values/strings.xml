@@ -19,6 +19,7 @@
     <string name="start_game">Start game</string>
     <string name="add_player">Add player</string>
     <string name="player_name">Player name</string>
+    <string name="game_name">Game Description</string>
     <string name="remove_player">Remove player</string>
     <string name="saved_names">Saved names</string>
     <string name="forget_name">Forget name</string>

@@ -177,7 +177,8 @@ class SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
 }
 
 class FreeRules : OpenEndedRules(GameType.FREE) {   
-    override val additionalOptions = listOf(        
+    override val additionalOptions = listOf(                
+        GameOption("customName", ""),
         GameOption("hasDealer", true, false),
         GameOption("lowestWins", false, false),
         GameOption("startValue", 0, false),

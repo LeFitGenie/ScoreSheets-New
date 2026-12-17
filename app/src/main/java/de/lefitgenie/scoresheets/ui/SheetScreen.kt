@@ -186,7 +186,15 @@ fun SheetScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(current?.let { stringResource(it.rules.type.titleRes) }.orEmpty()) },
+                title = {
+                    Text(
+                        current?.let { game ->
+                            game.rules.optionString("customName")
+                                .takeIf { it.isNotBlank() }
+                                ?: stringResource(game.rules.type.titleRes)
+                        }.orEmpty()
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))

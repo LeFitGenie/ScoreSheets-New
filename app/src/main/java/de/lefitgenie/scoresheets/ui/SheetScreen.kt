@@ -510,7 +510,7 @@ private fun Modifier.cellBorder(
 @Composable
 private fun HeaderRow(state: SheetUiState) {
     val dealerDescription = stringResource(R.string.dealer)
-    var showInfoBubblePlayer by remember { mutableIntStateOf(-1) }
+    var showInfoBubblePlayer by remember { mutableStateOf(-1) }
 
     val headerHeight = if (state.rules.type == GameType.PHASE_TEN) {
         56.dp
@@ -563,10 +563,10 @@ private fun HeaderRow(state: SheetUiState) {
                         .weight(1f)
                         .fillMaxHeight()
                         .then(
-                            if (state.type == GameType.PHASE_TEN) {
+                            if (state.rules.type == GameType.PHASE_TEN) {
                                 Modifier.clickable {
-                                    showPhaseBubbleFor =
-                                        if (showPhaseBubbleFor == index) -1 else index
+                                    showInfoBubblePlayer =
+                                        if (showInfoBubblePlayer == index) -1 else index
                                 }
                             } else {
                                 Modifier

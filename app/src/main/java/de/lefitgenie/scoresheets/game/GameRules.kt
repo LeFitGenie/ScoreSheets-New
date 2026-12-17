@@ -189,7 +189,8 @@ class PhaseTenRules:  OpenEndedRules(GameType.PHASE_TEN) {
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE, FieldKind.SUCCESS)
     
     override val additionalOptions = listOf(        
-        GameOption("lowestWins", true)        
+        GameOption("lowestWins", true),
+        GameOption("masterRules", true, false),        
     )
 }
 

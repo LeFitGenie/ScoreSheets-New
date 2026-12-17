@@ -311,6 +311,26 @@ fun SheetScreen(
 }
 
 @Composable
+private fun infoBubble(prefix: String, index: Int): String {
+    val context = LocalContext.current
+    val resourceName = "info_${prefix}${index.toString().padStart(2, '0')}"
+
+    val resourceId = remember(index) {
+        context.resources.getIdentifier(
+            resourceName,
+            "string",
+            context.packageName
+        )
+    }
+
+    return if (resourceId != 0) {
+        stringResource(resourceId)
+    } else {
+        ""
+    }
+}
+
+@Composable
 private fun rowLabel(rules: GameRules, row: Int): String {
     val category = rules.paschCategory(row)
     return if (category != null) {
@@ -486,6 +506,7 @@ private fun Modifier.cellBorder(
 @Composable
 private fun HeaderRow(state: SheetUiState) {
     val dealerDescription = stringResource(R.string.dealer)
+    var showInfoBubble by remember { mutableStateOf(false) }
 
     val headerHeight = if (state.rules.type == GameType.PHASE_TEN) {
         56.dp
@@ -547,7 +568,28 @@ private fun HeaderRow(state: SheetUiState) {
                             text = "${stringResource(R.string.phase_counter)}: ${successCounts[index] + 1}",
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
+                            modifier = Modifier.clickable {
+                                showInfoBubble = !showInfoBubble
+                            }
                         )
+                        
+                        if (showInfoBubble) {
+                            Popup(
+                                onDismissRequest = { showInfoBubble = false }
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    tonalElevation = 6.dp,
+                                    shadowElevation = 6.dp,
+                                    modifier = Modifier.padding(8.dp)
+                                ) {
+                                    Text(
+                                        text = infoBubble("p", state.phase),
+                                        modifier = Modifier.padding(12.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 

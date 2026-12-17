@@ -597,6 +597,9 @@ private fun HeaderRow(state: SheetUiState) {
                             tonalElevation = 6.dp,
                             shadowElevation = 6.dp,
                             modifier = Modifier.padding(8.dp)
+                                .clickable {
+                                showInfoBubblePlayer = -1
+                            }
                         ) {
                             Text(
                                 text = infoBubble("p", successCounts[index] + if (state.rules.optionBoolean("masterRules")) 11 else 1),

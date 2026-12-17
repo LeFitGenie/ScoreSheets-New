@@ -148,9 +148,14 @@ fun HomeScreen(
                             modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f)) {                                
+                                val customName = deserializeOptions(session.options)
+                                ["customName"]?.toString()
+                                ?.takeIf { it.isNotBlank() }
+                                
                                 Text(
-                                    text = stringResource(GameType.fromId(session.gameType).titleRes),
+                                    text = customName
+                                        ?: stringResource(GameType.fromId(session.gameType).titleRes),
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 Text(

@@ -584,7 +584,7 @@ private fun HeaderRow(state: SheetUiState) {
                                     modifier = Modifier.padding(8.dp)
                                 ) {
                                     Text(
-                                        text = infoBubble("p", state.phase),
+                                        text = infoBubble("p", state.phase + if (state.rules.optionBoolean("masterRules")) 10 else 0),
                                         modifier = Modifier.padding(12.dp)
                                     )
                                 }

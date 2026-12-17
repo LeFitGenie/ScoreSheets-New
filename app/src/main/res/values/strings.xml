@@ -78,16 +78,16 @@
     <string name="info_p09">1 set of 5 + 1 set of 2</string>
     <string name="info_p10">1 set of 5 + 1 set of 3</string>
 
-    <string name="info_p01">4 pairs</string>
-    <string name="info_p02">6 cards of 1 color</string>
-    <string name="info_p03">1 set of 4 + 1 run of 4</string>
-    <string name="info_p04">1 run of 8</string>
-    <string name="info_p05">7 cards of 1 color</string>
-    <string name="info_p06">1 run of 9</string>
-    <string name="info_p07">2 sets of 4</string>
-    <string name="info_p08">1 color run of 4 + 1 set of 3</string>
-    <string name="info_p09">1 set of 5 + 1 set of 3</string>
-    <string name="info_p10">1 set of 4 + 1 color run of 3</string>
+    <string name="info_p11">4 pairs</string>
+    <string name="info_p12">6 cards of 1 color</string>
+    <string name="info_p13">1 set of 4 + 1 run of 4</string>
+    <string name="info_p14">1 run of 8</string>
+    <string name="info_p15">7 cards of 1 color</string>
+    <string name="info_p16">1 run of 9</string>
+    <string name="info_p17">2 sets of 4</string>
+    <string name="info_p18">1 color run of 4 + 1 set of 3</string>
+    <string name="info_p19">1 set of 5 + 1 set of 3</string>
+    <string name="info_p20">1 set of 4 + 1 color run of 3</string>
 
     <string name="pasch_ones">Ones</string>
     <string name="pasch_twos">Twos</string>

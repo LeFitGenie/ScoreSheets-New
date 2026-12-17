@@ -150,9 +150,9 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {                                
-                                val customName = deserializeOptions(session.options)
-                                ["customName"]?.toString()
-                                ?.takeIf { it.isNotBlank() }
+                                val customName = deserializeOptions(session.options).get("customName")
+                                    ?.toString()
+                                    ?.takeIf { it.isNotBlank() }
                                 
                                 Text(
                                     text = customName

@@ -67,6 +67,10 @@ class ScoreRepository(private val dao: ScoreDao) {
         }
         dao.touch(sessionId, System.currentTimeMillis())
     }
+    
+    suspend fun deleteEntries(sessionId: Long) {
+        dao.deleteEntries(sessionId)
+    }
 
     suspend fun setDealer(sessionId: Long, dealerIndex: Int) =
         dao.setDealer(sessionId, dealerIndex, System.currentTimeMillis())

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
@@ -45,6 +46,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,6 +68,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -145,6 +149,7 @@ class SheetViewModel(
 
     fun nextDealer() {
         val current = state.value ?: return
+        
         viewModelScope.launch {
             repository.setDealer(sessionId, (current.dealerIndex + 1) % current.players.size)
         }
@@ -152,6 +157,10 @@ class SheetViewModel(
     
     fun clearFields() {
         val current = state.value ?: return        
+        
+        viewModelScope.launch {
+            repository.deleteEntries(sessionId)
+        }        
     }
     
     fun lockBids() {
@@ -172,7 +181,8 @@ fun SheetScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val current = state
     var editing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-
+    var showResetDialog by remember { mutableStateOf(false) }
+    
     Scaffold(
         topBar = {
             TopAppBar(
@@ -236,7 +246,7 @@ fun SheetScreen(
                             }
                         }
                         
-                        IconButton(onClick = viewModel::clearFields) {
+                        IconButton(onClick = { showResetDialog = true }) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = stringResource(R.string.clear)
@@ -255,6 +265,35 @@ fun SheetScreen(
             )
         }
     }
+    
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = {
+                Text(stringResource(R.string.reset_game_title))
+            },
+            text = {
+                Text(stringResource(R.string.reset_game_message))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.clearFields()
+                        showResetDialog = false
+                    }
+                ) {
+                    Text(stringResource(R.string.clear))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showResetDialog = false }
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }    
 
     val target = editing
     if (current != null && target != null) {
@@ -272,6 +311,26 @@ fun SheetScreen(
                 editing = null
             },
         )
+    }
+}
+
+@Composable
+private fun infoBubble(prefix: String, index: Int): String {
+    val context = LocalContext.current
+    val resourceName = "info_${prefix}${index.toString().padStart(2, '0')}"
+
+    val resourceId = remember(index) {
+        context.resources.getIdentifier(
+            resourceName,
+            "string",
+            context.packageName
+        )
+    }
+
+    return if (resourceId != 0) {
+        stringResource(resourceId)
+    } else {
+        ""
     }
 }
 
@@ -451,6 +510,7 @@ private fun Modifier.cellBorder(
 @Composable
 private fun HeaderRow(state: SheetUiState) {
     val dealerDescription = stringResource(R.string.dealer)
+    var showInfoBubblePlayer by remember { mutableStateOf(-1) }
 
     val headerHeight = if (state.rules.type == GameType.PHASE_TEN) {
         56.dp
@@ -495,10 +555,22 @@ private fun HeaderRow(state: SheetUiState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Column(
-                    modifier = Modifier.weight(1f, fill = false),
+                Column(                    
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxHeight()
+                        .then(
+                            if (state.rules.type == GameType.PHASE_TEN) {
+                                Modifier.clickable {
+                                    showInfoBubblePlayer =
+                                        if (showInfoBubblePlayer == index) -1 else index
+                                }
+                            } else {
+                                Modifier
+                            }
+                        )   
                 ) {
                     Text(
                         text = name,
@@ -512,7 +584,28 @@ private fun HeaderRow(state: SheetUiState) {
                             text = "${stringResource(R.string.phase_counter)}: ${successCounts[index] + 1}",
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
-                        )
+                        )                    
+                    }
+                }
+                
+                if (showInfoBubblePlayer == index) {
+                    Popup(
+                        onDismissRequest = { showInfoBubblePlayer = -1 }
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            tonalElevation = 6.dp,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier.padding(8.dp)
+                                .clickable {
+                                showInfoBubblePlayer = -1
+                            }
+                        ) {
+                            Text(
+                                text = infoBubble("p", successCounts[index] + if (state.rules.optionBoolean("masterRules")) 11 else 1),
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
                     }
                 }
 

@@ -16,8 +16,8 @@ android {
         applicationId = "de.lefitgenie.scoresheets"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.1.9"
+        versionCode = 13
+        versionName = "0.2.2"
     }
 
     buildTypes {

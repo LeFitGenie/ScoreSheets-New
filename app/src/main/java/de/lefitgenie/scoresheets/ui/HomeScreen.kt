@@ -46,6 +46,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.lefitgenie.scoresheets.R
 import de.lefitgenie.scoresheets.ScoreSheetsApp
 import de.lefitgenie.scoresheets.data.SessionEntity
+import de.lefitgenie.scoresheets.data.deserializeOptions
 import de.lefitgenie.scoresheets.game.GameType
 import java.text.DateFormat
 import java.util.Date

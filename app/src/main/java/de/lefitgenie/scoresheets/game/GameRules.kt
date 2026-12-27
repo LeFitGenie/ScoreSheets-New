@@ -177,7 +177,8 @@ class SixtySixRules : OpenEndedRules(GameType.SIXTY_SIX) {
 }
 
 class FreeRules : OpenEndedRules(GameType.FREE) {   
-    override val additionalOptions = listOf(        
+    override val additionalOptions = listOf(                
+        GameOption("customName", ""),
         GameOption("hasDealer", true, false),
         GameOption("lowestWins", false, false),
         GameOption("startValue", 0, false),
@@ -189,7 +190,8 @@ class PhaseTenRules:  OpenEndedRules(GameType.PHASE_TEN) {
     override val fields: List<FieldKind> = listOf(FieldKind.SCORE, FieldKind.SUCCESS)
     
     override val additionalOptions = listOf(        
-        GameOption("lowestWins", true)        
+        GameOption("lowestWins", true),
+        GameOption("masterRules", false, false),        
     )
 }
 

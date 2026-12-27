@@ -34,6 +34,9 @@ interface ScoreDao {
     )
     suspend fun deleteEntry(sessionId: Long, rowIndex: Int, fieldIndex: Int, playerIndex: Int)
 
+    @Query("DELETE FROM entries WHERE sessionId = :sessionId")
+    suspend fun deleteEntries(sessionId: Long)    
+
     @Query("UPDATE sessions SET dealerIndex = :dealerIndex, updatedAt = :now WHERE id = :id")
     suspend fun setDealer(id: Long, dealerIndex: Int, now: Long)
 

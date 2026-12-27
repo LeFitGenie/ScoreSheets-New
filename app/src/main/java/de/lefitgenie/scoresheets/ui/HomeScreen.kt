@@ -46,6 +46,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.lefitgenie.scoresheets.R
 import de.lefitgenie.scoresheets.ScoreSheetsApp
 import de.lefitgenie.scoresheets.data.SessionEntity
+import de.lefitgenie.scoresheets.data.deserializeOptions
 import de.lefitgenie.scoresheets.game.GameType
 import java.text.DateFormat
 import java.util.Date
@@ -148,9 +149,14 @@ fun HomeScreen(
                             modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f)) {                                
+                                val customName = deserializeOptions(session.options).get("customName")
+                                    ?.toString()
+                                    ?.takeIf { it.isNotBlank() }
+                                
                                 Text(
-                                    text = stringResource(GameType.fromId(session.gameType).titleRes),
+                                    text = customName
+                                        ?: stringResource(GameType.fromId(session.gameType).titleRes),
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 Text(

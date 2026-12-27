@@ -138,86 +138,6 @@ fun NewGameScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it.replace("\n", "") },
-                    label = { Text(stringResource(R.string.player_name)) },
-                    singleLine = true,
-                    enabled = canAdd,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { submit() }, enabled = canAdd && input.isNotBlank()) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_player))
-                }
-            }
-
-            val availableSaved = saved.filter { name ->
-                selected.none { it.equals(name, ignoreCase = true) }
-            }
-
-            if (availableSaved.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.saved_names),
-                    style = MaterialTheme.typography.titleSmall
-                )
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    availableSaved.forEach { name ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            InputChip(
-                                selected = false,
-                                enabled = canAdd,
-                                onClick = { viewModel.add(name, type.maxPlayers) },
-                                label = { Text(name) },
-                            )
-
-                            IconButton(
-                                onClick = { viewModel.forget(name) },
-                                modifier = Modifier.size(40.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.forget_name),
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Text(
-                text = stringResource(R.string.selected_players, selected.size, type.maxPlayers),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            selected.forEachIndexed { index, name ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("${index + 1}. $name", modifier = Modifier.weight(1f))
-                    IconButton(onClick = { viewModel.remove(name) }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.remove_player))
-                    }
-                }
-            }
-            if (selected.size < type.minPlayers) {
-                Text(
-                    text = stringResource(R.string.min_players_hint, type.minPlayers),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            
             
             val rules = remember(type) { rulesFor(type) }
 
@@ -242,6 +162,25 @@ fun NewGameScreen(
 
             val optionsValid = invalidOptions.isEmpty()
             
+            // Description (if applicable)
+            if (rules.options.any { it.name == "customName" }) {
+                Text(
+                    stringResource(R.string.game_name),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = optionValues["customName"]?.toString()
+                            ?: stringResource(rules.type.titleRes),
+                        onValueChange = { optionValues["customName"] = it },                        
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        modifier = Modifier.weight(1f),
+                    )                
+                }
+                Spacer(modifier = Modifier.height(4.dp))    
+            }
+            
             if (rules.options.filter { !it.hidden }.size > 0) {
                 Text(
                     text = stringResource(R.string.available_options),
@@ -249,7 +188,7 @@ fun NewGameScreen(
                 )
             }                        
             
-            // Spieloptionen
+            // Game Options (if visible)
             rules.options
                 .filter { !it.hidden }
                 .forEach { option ->
@@ -333,7 +272,94 @@ fun NewGameScreen(
                     }                    
                 }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(4.dp))            
+            
+            // Player Name(s)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it.replace("\n", "") },
+                    label = { Text(stringResource(R.string.player_name)) },
+                    singleLine = true,
+                    enabled = canAdd,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { submit() }, enabled = canAdd && input.isNotBlank()) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_player))
+                }
+            }
+
+            val availableSaved = saved.filter { name ->
+                selected.none { it.equals(name, ignoreCase = true) }
+            }
+
+            if (availableSaved.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.saved_names),
+                    style = MaterialTheme.typography.titleSmall
+                )
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    availableSaved.forEach { name ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            InputChip(
+                                selected = false,
+                                enabled = canAdd,
+                                onClick = { viewModel.add(name, type.maxPlayers) },
+                                label = { Text(name) },
+                            )
+
+                            IconButton(
+                                onClick = { viewModel.forget(name) },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.forget_name),
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.selected_players, selected.size, type.maxPlayers),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            selected.forEachIndexed { index, name ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("${index + 1}. $name", modifier = Modifier.weight(1f))
+                    IconButton(onClick = { viewModel.remove(name) }) {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.remove_player))
+                    }
+                }
+            }
+            if (selected.size < type.minPlayers) {
+                Text(
+                    text = stringResource(R.string.min_players_hint, type.minPlayers),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            
+            
+
+                        
+Spacer(modifier = Modifier.height(4.dp))                                    
+
             
             Button(                                
                 onClick = { 
